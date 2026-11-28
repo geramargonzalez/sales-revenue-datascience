@@ -1333,19 +1333,282 @@ Se confirmaron nuevamente **2.103.340 líneas y USD 242.277.286,76** en 2022–2
 
 ---
 
-### Fase 60: Arquitectura Modular en `src/`, Script CLI y Notebook `sales-revenue-modular.ipynb` (Aplicado por **gera**, 18/11/2026)
+### Fase 60: Resumen del notebook en Google Slides (gera, 18/11/2026)
 
-- [x] **Alcance en `gera_playground` (entrega modular aparte):** esta rama aloja la versión modularizada como entregable separado; `gera` y `main` permanecen como flujo central sobre [`sales-revenue-jewery.ipynb`](../sales-revenue-jewery.ipynb) (sin modificar en esta fase para facilitar futuros `merge` desde `main`/`gera` hacia `gera_playground`).
+Se actualizó la [presentación existente](https://docs.google.com/presentation/d/1GeRsyai0zNqn4K9PUGFC437R4Mi5RwFBPkj15_NAQlo/edit) para exponer los bloques 0 a 10 en 17 diapositivas con notas de 15 minutos en total.
 
-- [x] **Paquete reutilizable `src/`:** se extrajo la lógica de negocio, limpieza, análisis exploratorio, ingeniería de variables, evaluación, modelado y visualización hacia [`src/config.py`](../src/config.py), [`src/datos.py`](../src/datos.py), [`src/eda.py`](../src/eda.py), [`src/variables.py`](../src/variables.py), [`src/evaluacion.py`](../src/evaluacion.py), [`src/modelos.py`](../src/modelos.py) y [`src/graficos.py`](../src/graficos.py).
+Se contrastaron los objetivos, el EDA, la preparación semanal, los ensayos OLS y boosting, el análisis de errores, los cuatro locales y las aplicaciones semanal y anual con el código y las salidas guardadas.
 
-- [x] **Persistencia y extensibilidad de modelos:** `src/modelos.py` centraliza el catálogo de estimadores (`FABRICAS_MODELOS_DEFECTO`) para incorporar candidatos adicionales sin modificar el notebook e incluye `guardar_modelo` / `cargar_modelo` con `joblib` hacia `artefactos_mlops/`.
+La versión anterior citaba 2022–2025 y LightGBM como trabajo pendiente; se sustituyeron por el período 2018–2025 y los resultados del estimador realmente utilizado, GradientBoostingRegressor de scikit-learn.
 
-- [x] **Script CLI reutilizable:** se creó [`scripts/entrenar_y_evaluar.py`](../scripts/entrenar_y_evaluar.py) para ejecutar de forma reproducible el entrenamiento y la validación temporal fuera de Jupyter (`Williamsburg` verificado con `MAE = $10,488.87 USD` / `14.23%`, `R² = 0.66` en `OLS Reducido + Fourier`, y `MAE medio = $12,707.61 USD` / `13.92%` en `TimeSeriesSplit` para `OLS Base + Calendario`).
+Un recálculo independiente del CSV en Python 3.11 de `.venv` confirmó 3.148.642 líneas y USD 346.748.552,11 en la vista de estudio, USD 392.170.429,26 en el consolidado ampliado y el control histórico de USD 287.699.163,91 en su tramo original.
 
-- [x] **Nuevo notebook limpio (`sales-revenue-modular.ipynb`):** se generó [`sales-revenue-modular.ipynb`](../sales-revenue-modular.ipynb) conservando los mismos `119` bloques y celdas que [`sales-revenue-jewery.ipynb`](../sales-revenue-jewery.ipynb) (intacto como respaldo) y reduciendo el código embebido a `444` líneas declarativas.
+Se verificaron el texto, el orden y los tiempos de las notas en la presentación guardada; se conservaron las láminas sobre Git, hipótesis y habilidad EDA.
 
-- [x] **Verificación en `.venv` (`sales-revenue-env`):** ejecución completa de las `119` celdas con `0` errores, preservando `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`.
+El notebook y sus datos no se modificaron ni se volvieron a entrenar los modelos para esta tarea documental.
+
+Próximo paso: ensayar la exposición con las notas y contrastar las especificaciones elegidas en una ventana temporal nueva.
+
+---
+
+### Fase 61: Incorporación de Subsección Previa sobre Origen, Extracción y Preparación del Dataset en Bloque 0 (Aplicado por **gera**, 19/11/2026)
+
+- [x] **Subsección `Origen, extracción y preparación del dataset` en la celda `2` (entre `0.1` y `0.2` de [`sales-revenue-jewery.ipynb`](file:///Users/gerardo/Library/CloudStorage/GoogleDrive-gerardo.gonzalez@estudiantes.utec.edu.uy/My%20Drive/SalesRevenueDataScience%20-%20Proyect/sales-revenue-jewery.ipynb#L36-L50)):** se redactó y corrigió el resumen ejecutivo de extracción en BigQuery (`2/01/2018` al `30/09/2026`, `3,512,042` líneas y `40` columnas sin duplicados de `line_id`), anonimización de ubicación/marca, validación del contrato de carga, exclusiones contables (`30,622` líneas con `rpt_ignored == True` y `264` anulaciones `Reversal`/`Reversed`), tratamiento de nulos, descarte de tres columnas vacías (`item_season`, `promo_name` y `promo_amt`) y balance contable final (`3,481,156` líneas, `37` columnas y `$392,170,429.26 USD`).
+
+- [x] **Sincronización y verificación:** se limpiaron los saltos iniciales residuales de la celda `2` tanto en el buffer abierto del editor como en disco (`120` celdas totales, sintaxis `AST` verificada); no se modificó código ni se requirió reejecución del modelo.
+
+---
+
+### Fase 62: Revisión y Mejora de Textos y Consistencia en Bloques 0, 1 y 3 (Aplicado por **gera**, 19/11/2026)
+
+- [x] **Bloque 0 — Presentación (celdas `2` y `3`):**
+  - Se corrigió la numeración duplicada de `### 0.2` y la jerarquía de `Etapa 2` (`####`), ordenando el bloque de `0.1` a `0.4`.
+
+  - En `0.1` y `0.2`, se precisó el alcance completo actual (incluyendo generalización multi-ubicación en `6.6` y horizontes agregados en `6.8`) y el período superpuesto entre extracciones (`1 de enero de 2023 al 31 de agosto de 2026`).
+
+  - En `0.3` (`Alcance e índice`), se actualizó el resumen general y la fila 10 para enlazar a `10. Control de cierre` (`Desarrollado`) en lugar de `Próximos pasos`; en `0.4` (`Entorno de trabajo`), se retiró la referencia obsoleta a `scipy` para suavizamiento exponencial.
+
+- [x] **Bloque 1 — Carga de datos (celdas `5` y `7`):**
+  - Se documentó la anonimización por confidencialidad ejecutada antes de `df.head()`, la falta de orden cronológico en `df.tail()` (muestra diciembre de 2023 aunque el rango validado alcanza septiembre de 2026), la confirmación de dimensiones iniciales (`3,512,042 x 40`) y se corrigió la tilde en el comentario `# Mostrar las últimas filas`.
+
+- [x] **Bloque 3 — Limpieza (celdas `15`, `16`, `18`, `21`, `22`, `23`, `25` y `30`):**
+  - En `3.1` y celda `16`, se aclaró la permanencia de las `59` líneas válidas de `Deposit` (`rpt_ignored == False`), la diferencia entre `txn_type == 'Return'` (`101,851`) e `is_return == True` (`206,480` por tickets `Mixed`) y la verificación del balance contable al cierre de `3.4`.
+
+  - En `3.2` y `3.2.1`, se incorporaron `206,480` devoluciones totales, `43,384` sin rezago informado (`21.01%`), `13,547` ceros explícitos, `Percentil 90` (`239` $\rightarrow$ `90` días) e interpretación de la caída del `62.4%` en la media.
+
+  - En `3.3`, se clasificaron las `14` columnas con nulos en tres categorías y se añadieron `item_season`, `promo_name` y `promo_amt` al diccionario `clasificacion_negocio` de la celda `23`, eliminando los `NaN` de la tabla desplegada.
+
+  - En `3.4` y `3.5`, se resumió la evidencia de nulos condicionales (`94.69%` vs. `0.95%` en `ship_to_postal`; `100.00%` vs. `2.07%` en `return_reason`), se explicitaron todas las etiquetas aplicadas y el signo negativo de `markdown`, y se cerró con `0` filas eliminadas, `0` nulos no estructurales y `$0.00` de variación sobre `$392,170,429.26 USD`.
+
+- [x] **Verificación y control contable:** se ejecutó el notebook completo (`120` celdas en `.venv`, kernel `sales-revenue-env`) con `0` errores, conservando intactos la estructura de celdas, `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`.
+
+**Próximos pasos:** evaluar la limpieza de importaciones en desuso de la celda `4` (`minimize`, `Ridge`, `make_pipeline`, `StandardScaler`, `Markdown`) si se busca simplificar aún más el arranque del notebook.
+
+---
+
+### Fase 63: Auditoría de Tickets `Mixed`, Signos Contables e Invariantes en Bloque 3 (Paso A) (Aplicado por **gera**, 19/11/2026)
+
+- [x] **Separación explícita de tickets `Mixed` con rezago heredado (`3.3`, `3.4` y `3.5`):**
+  - Se actualizó la clasificación de negocio en `781dfe0a` y la lectura en `b4c6d669`, `17acda30` y `9e505ba6` para distinguir dentro de los `245,097` valores informados de `return_lag_days` las `163,096` devoluciones (`is_return == True`) de las **`82,001` líneas de venta por cambio en tickets `Mixed`** (`is_return == False`), corrigiendo la descripción previa de `3.5` sin alterar filas ni imputaciones.
+
+- [x] **Aserciones de invariantes de rango y consistencia temporal (`e1b6d29c`):**
+  - Se incorporó `validar_invariantes_limpieza(datos)` junto a `validar_nulos` comprobando `return_lag_days >= 0`, `markdown <= 0.0`, `hour` en `[0, 23]` y coincidencia `100%` de `date_key` con `date`, sin modificar el DataFrame `df`.
+
+- [x] **Tabla de auditoría cuantitativa sin exclusión de filas (`e1b6d29c`):**
+  - Se cuantificaron `82,001` ventas `Mixed` con `return_lag_days` informado, `780` ventas (`~is_return`) con `net_sales < 0`, `9` devoluciones (`is_return`) con `net_sales > 0`, `159` líneas con `qty` fraccionaria (`±0.5` en `Jewelry`), `18,244` líneas con `discount_total < 0`, `63,868` líneas con `|margin - (net_sales - cogs)| > $0.01`, `284,279` ventas con `cogs == 0` y `0` filas verdaderas en `is_employee_sale`.
+
+- [x] **Verificación y control contable:** ejecución completa del notebook (`121` celdas en `.venv`, kernel `sales-revenue-env`) con `0` errores, conservando intactos `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD` (`Delta: $0.00`).
+
+**Próximos pasos:** evaluar el **Paso B** del plan de limpieza (parseo único de `date`, decisión sobre `is_employee_sale` y centralización de `ship_to_postal`, `return_reason` y banderas de calidad de margen/2022).
+
+---
+
+### Fase 64: Corrección de Textos y Consistencia Numérica en Bloques 4, 5 y 6 (Aplicado por **gera**, 19/11/2026)
+
+- [x] **Bloque 4 — Análisis exploratorio:**
+  - En `4.0` (`eda_vistas_md`), se incorporaron las proporciones exactas excluidas de `2026` (`9.55%` de las líneas y `11.58%` de `net_sales`).
+
+  - En `4.2.1` (`eda_univariado_sintesis`), se corrigió el percentil 75 de `return_lag_days` original (`41` días en lugar de `42`).
+
+  - En `4.3` (`eda_correlacion_sintesis`), se retiró la mención obsoleta a la regularización `Ridge` en el Bloque 6 (sustituida por poda `VIF <= 5` en `OLS`) y se añadió la línea en blanco faltante antes de `### 4.4 Evolución temporal y estacionalidad`.
+
+  - En `4.4` (`eda_temporal_sintesis`), se actualizó el rango anual de participación de las cinco semanas pico (`20.8%` en 2018 a `29.4%` en 2020, en lugar de `22.7%` a `28.1%`).
+
+  - En `4.5` (`eda_canal_sintesis`), se ajustó la comparación de ticket promedio de `Wedding Annex` frente al resto de tiendas físicas (`$1,330.3` frente a `$199.6`).
+
+  - En `4.7` (`eda_producto_sintesis`), se corrigieron los precios netos por unidad y márgenes por departamento del período `2018–2025` (`Jewelry`: `$151.7` y `63.8%`; `Home & Gifts`: `$14.9` y `49.9%`; `Beauty`: `$18.5` y `52.3%`).
+
+- [x] **Bloques 5 y 6 — Ingeniería de variables base y modelado iterativo:**
+  - Se eliminaron saltos iniciales residuales en `5f7b55ca` (`5.1`) y `17ec73a9` (`6.1`) y se dividió la oración extensa de agregación semanal en `5.1` respetando el espaciado Markdown.
+
+  - En `1966be3a` (`5.1`), se precisaron las `20` semanas descontadas tras `t-52` por el cierre de `2020` y su ventana de continuidad (`416 - 52 - 20 = 344` semanas).
+
+  - En `c71ca552` (`6.3`), `f714fa72` (`6.6`) y `0c32c0c8` (`6.7`), se reemplazó `"modelos complejos"` por `"penalizaciones adicionales"`, se corrigió el umbral de sucursales recientes (`< 100` semanas en lugar de `< 80`) y se homogeneizó el formato de porcentaje/moneda de `OLS Reducido + Fourier`.
+
+- [x] **Verificación y control contable:** ejecución íntegra de las `121` celdas en `.venv` (`sales-revenue-env`) con `0` errores, manteniendo intactos `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`.
+
+**Próximos pasos:** mantener sincronizadas las métricas narrativas con las salidas del notebook y evaluar si se ejecuta el **Paso B** del plan de limpieza en una fase posterior.
+
+---
+
+### Fase 65: Reorganización del Bloque 4 Orientado a Modelos y Creación de Guía de Ayuda para Sección 6 (Aplicado por **gera**, 19/11/2026)
+
+- [x] **Reestructuración del Bloque 4 en dos partes (`4.0`–`4.5` y `4.6`–`4.8`):**
+  - **Parte I — EDA orientado al modelado (`4.0`–`4.5`):** se centró el análisis en la unidad semanal cerrada (`W-SAT`) y se retiraron los paneles redundantes (`4.1.2` de hipótesis repetidas, las `10` distribuciones por línea de ticket, las `8` matrices de correlación de importes contemporáneos, el gráfico por hora `hour`, ventas por estado y tabla de `Wedding Annex` en `4.5`).
+
+  - **Nuevas vistas agregadas al servicio de `OLS`, `GradientBoostingRegressor` y Series Temporales:**
+    - **`4.2` Madurez de ubicaciones (`eda_canal_aperturas`):** gráfico visual de ventas acumuladas y meses observados frente al umbral `>= 100` semanas tras `t-52`.
+
+    - **`4.3` Univariado del objetivo semanal (`eda_obj_univariado_code`):** `boxplot` + histograma alineados con media y mediana (`Williamsburg`: media `$78,793`, mediana `$79,906`, asimetría `0.48`; `Empresa`: media `$831,096`, mediana `$723,512`, asimetría `2.54`).
+
+    - **`4.4` Dinámica temporal multi-horizonte (`eda_temporal_quarter_ive`):** **`IVE` por Quarter (`Q1–Q4`, suma `= 4.000`: `Q4 = 1.461` vs. `Q1 = 0.776` empresa; `1.215` vs. `0.851` `Williamsburg`)**, serie original vs. desestacionalizada, dispersión anual y caída del `CV %` desestacionalizado al agregar horizontes (`28.76%` semanal $\rightarrow$ `27.62%` mensual $\rightarrow$ `25.47%` *quarter* $\rightarrow$ `23.13%` anual), conservando `ly_date_key`, descomposición ($F_T = 0.664$, $F_S = 0.721$) y `ACF`/`PACF`.
+
+    - **`4.5` Bivariado `X -> y` (`eda_bivariado_code`):** *lag plots* (`t-1` con `r = 0.773` y `t-52` con `r = 0.337`) coloreados por campaña comercial, `barplot` por tipo de semana (`Previa Navidad = $161,205` vs. `Semana normal = $74,914`) y `Quarter`, y correlación con los antecedentes reales.
+
+  - **Parte II — Contexto comercial y negocio (`4.6`–`4.8`):** se conservaron íntegras las secciones de devoluciones, productos/Pareto/descuentos y clientes/mapas geográficos, asegurando `TIENDAS_FISICAS` y `tickets_venta` desde `4.0`.
+
+- [x] **Documento resumen y guía para el entrenamiento en Sección 6:** se creó [`guia_eda_y_modelado_bloque6.md`](guia_eda_y_modelado_bloque6.md) detallando la tabla comparativa Antes vs. Después y cómo cada pieza del EDA orienta la especificación, poda `VIF`, límites de extrapolación en `Boosting`, `364` días y escalamiento `Semanal -> Mensual -> Quarter -> Anual`.
+
+- [x] **Verificación y control contable:** se actualizó el índice del Bloque `0.3` y se ejecutaron las `107` celdas totales del notebook en `.venv` (`sales-revenue-env`) con `0` errores, manteniendo intactos `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`.
+
+**Próximos pasos:** mantener sincronizadas las métricas del EDA con futuras iteraciones de la Sección 6 y consultar `process/guia_eda_y_modelado_bloque6.md` al probar nuevas ubicaciones o transformaciones.
+
+---
+
+### Fase 66: Desacoplamiento de Parte I del EDA respecto de Ubicación Específica (Aplicado por **gera**, 19/11/2026)
+
+- [x] **Refactorización agnóstica de ubicación en Bloque 4 Parte I (`4.0`–`4.5`):**
+  - **`4.0` Base de análisis (`eda_vistas_code`):** se reemplazó la serie específica `semanal_eda_wbg` por series generales del negocio (`semanal_eda_empresa`, `semanal_eda_fisicas` para el agregado de tiendas físicas y `panel_semanal_eda` con `2,226` observaciones ubicación-semana operativas en `2018–2025`), dejando `UBICACION_RL` exclusivamente como ejemplo configurable desde el Bloque 5.
+
+  - **`4.2` Madurez de ubicaciones (`eda_canal_aperturas` y `eda_madurez_sintesis`):** ranking y meses observados de las `13` sedes operativas con registro `2018–2025` frente al umbral `>= 100` semanas continuas (`Web Warehouse`, `Williamsburg`, `Wedding Annex` y `SOHO`), sin privilegiar una sucursal particular en la narrativa.
+
+  - **`4.3` Univariado del objetivo (`eda_obj_univariado_code` y `eda_obj_univariado_sintesis`):** `boxplot` + histograma sobre `Total empresa` (`media = $831,096 USD`, `mediana = $723,512 USD`, `asimetría = 2.54`) y `Tiendas físicas agregadas` (`media = $252,273 USD`, `mediana = $215,844 USD`, `asimetría = 0.88`), más tabla resumen incluyendo `Web Warehouse` (`media = $569,387 USD`, `mediana = $470,120 USD`, `asimetría = 3.10`) y el `Panel ubicación-semana` (`media = $153,440 USD`, `mediana = $61,084 USD`, `asimetría = 5.39`).
+
+  - **`4.4` Dinámica temporal multi-horizonte (`eda_temporal_quarter_ive` y `eda_temporal_sintesis`):** cálculo del `IVE` trimestral por canal (`Q4` empresa `1.461` frente a `Q1` `0.776`; `Web Warehouse` `Q4 = 1.587` frente a `0.745`; `Tiendas físicas` `Q4 = 1.225` frente a `0.896`), dispersión anual creciente del total empresa y `CV (%)` desestacionalizado `2021–2025` por horizonte (`23.39%` semanal $\rightarrow$ `23.37%` mensual $\rightarrow$ `21.52%` *quarter* $\rightarrow$ `23.06%` anual dominado por el crecimiento de escala `$38.1M` $\rightarrow$ `$72.5M`).
+
+  - **`4.5` Bivariado `X -> y` (`eda_bivariado_code` y `eda_bivariado_sintesis`):** *lag plots* (`t-1` y `t-52`) y comparación por evento y `Quarter` sobre las `364` semanas del total empresa (`2019–2025`, con `Previa Navidad = $2,610,251 USD` y `Black Friday = $1,993,580 USD` frente a `Semana normal = $787,280 USD`), acompañados de la tabla comparativa entre `Empresa` (`t-1` `r = 0.814`, `t-52` `r = 0.932`) y `Mediana sedes maduras` (`t-1` `r = 0.767`, `t-52` `r = 0.332`).
+
+- [x] **Sincronización de documentación y verificación contable:**
+  - Se actualizó [`guia_eda_y_modelado_bloque6.md`](guia_eda_y_modelado_bloque6.md) para reflejar el EDA generalizado y separar claramente el diagnóstico del negocio de su instancia aplicada sobre `UBICACION_RL` en la Sección 6.
+
+  - Ejecución íntegra del notebook (`107` celdas) en `.venv` (`sales-revenue-env`) sin errores y con verificación visual de los cuatro gráficos modificados, manteniendo intactos `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`.
+
+**Próximos pasos:** mantener sincronizadas las métricas narrativas con futuras iteraciones de la Sección 6 al cambiar la ubicación objetivo o incorporar variables de tendencia.
+
+---
+
+### Fase 67: Reordenamiento del EDA (`Negocio` $\rightarrow$ `Previo al Modelado`) y Eliminación de Datos del Modelo en Bloque 4 (Aplicado por **gera**, 20/11/2026)
+
+- [x] **Reordenamiento cronológico y narrativo del Bloque 4 (`sales-revenue-jewery.ipynb`):**
+  - **`4.0` Base común (`eda_vistas_md`, `eda_vistas_code`, `eda_vistas_sintesis`):** se ubicó el encabezado `Bloque 4. Análisis exploratorio` al inicio y se dejó `4.0` como infraestructura analítica compartida (`2018–2025`, `tickets_venta`, `devoluciones_fin` y series semanales `W-SAT`).
+
+  - **Parte I — Comprensión del negocio y operación comercial (`4.1`–`4.4`):** se trasladó primero el diagnóstico comercial del negocio en orden lógico: `4.1` Huella comercial, canales y madurez de ubicaciones, `4.2` Productos, descuentos y rentabilidad (definiendo `es_joyeria` explícitamente en `eda_producto_graficos` para independencia de ejecución), `4.3` Comportamiento de las devoluciones y `4.4` Clientes y geografía de envíos.
+
+  - **Parte II — Diagnóstico estadístico y temporal previo al modelado (`4.5`–`4.8`):** a continuación se ordenó la caracterización técnica para modelado: `4.5` Consistencia contable y calendario minorista `4-5-4`, `4.6` Distribución univariada de la venta neta semanal, `4.7` Dinámica temporal multi-horizonte (`Semana`, `Mes`, `Quarter`, `Año` y `ACF`/`PACF`) y `4.8` Relación bivariada entre antecedentes temporales, calendario y venta semanal.
+
+- [x] **Eliminación de fugas del modelado dentro del Bloque 4:**
+  - Se limpiaron todas las menciones a subsecciones (`6.1`–`6.8`), métricas de error (`MAE`, `R²`), hiperparámetros (`max_depth=2`) y nombres de algoritmos evaluados posteriormente (`OLS`, `GradientBoostingRegressor`, `VIF`), y se renombró `"Recta OLS"` a `"Tendencia lineal"` en los diagramas de dispersión de `4.8`.
+
+- [x] **Sincronización documental y verificación contable:**
+  - Se actualizó el índice `0.3` del notebook y [`guia_eda_y_modelado_bloque6.md`](guia_eda_y_modelado_bloque6.md) al nuevo orden (`4.0` base, Parte I `4.1`–`4.4` Negocio, Parte II `4.5`–`4.8` Diagnóstico previo al modelado).
+
+  - Ejecución íntegra de las `110` celdas del notebook en `.venv` (`sales-revenue-env`) con `0` errores, manteniendo intactos `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`.
+
+**Próximos pasos:** consultar la Parte II (`4.5`–`4.8`) como fundamento empírico antes de avanzar a los Bloques 5 y 6, manteniendo la separación cronológica entre exploración y resultados del modelado.
+
+---
+
+### Fase 68: Paleta Cromática Consistente por Año (`COLORES_ANIO`) en Sección `4.7` (Aplicado por **gera**, 20/11/2026)
+
+- [x] **Unificación visual aislada por año en `4.7` (`sales-revenue-jewery.ipynb`):**
+  - **`eda_temporal_serie`:** se definió el diccionario único **`COLORES_ANIO`** (`2018`: `#64748B`, `2019`: `#8B5A2B`, `2020`: `#DC2626`, `2021`: `#059669`, `2022`: `#7C3AED`, `2023`: `#D97706`, `2024`: `#0284C7`, `2025`: `#1E3A8A`) reemplazando `tonos`, y se pasó la línea punteada `Reparto uniforme (8.3%)` a gris carbón (`#334155`) para evitar cruces con `2023`.
+
+  - **`eda_temporal_semanas`:** se reemplazó `tonos_semana` por `COLORES_ANIO` manteniendo trazo destacado para `2025` (`2.3` frente a `1.6`) y sombreado neutro en el cuarto trimestre minorista (`COLOR_NEUTRO_CLARO`).
+
+  - **`eda_temporal_interanual`:** se aplicó `COLORES_ANIO` a las barras anuales de `Evolución interanual de las ventas netas (2018-2025)` para enlazar visualmente cada año en las tres gráficas comparativas sin afectar el resto de las figuras del notebook.
+
+- [x] **Verificación y control contable:**
+  - Ejecución íntegra de las `110` celdas en `.venv` (`sales-revenue-env`) con `0` errores, inspección visual de los gráficos actualizados e integridad intacta (`3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`).
+
+**Próximos pasos:** consultar la Parte II (`4.5`–`4.8`) como fundamento empírico antes de avanzar a los Bloques 5 y 6, manteniendo la separación cronológica entre exploración y resultados del modelado.
+
+---
+
+### Fase 69: Centralización de `COLORES_ANIO` y Documentación en Bloque 0 (Aplicado por **gera**, 20/11/2026)
+
+- [x] **Promoción de `COLORES_ANIO` al Bloque 0 (`sales-revenue-jewery.ipynb`):**
+  - **`0.4` Entorno de trabajo (`75b1fe7e` y `b97d8434`):** se movió la definición de **`COLORES_ANIO` (`2018–2025`)** junto a `ETIQUETAS_VARIABLES` al inicio del notebook, añadiendo una nota en el Markdown de `0.4` y comentarios en el código para explicar al lector que reserva colores fijos para comparaciones entre años mientras las demás gráficas conservan sus paletas por categoría, canal, métrica o modelo.
+
+  - **Eliminación de duplicados (`eda_temporal_serie`):** se retiró el bloque de definición local en `4.7`, manteniendo una única fuente global reutilizable en cualquier gráfico comparativo anual futuro.
+
+- [x] **Verificación y control contable:**
+  - Ejecución íntegra de las `110` celdas en `.venv` (`sales-revenue-env`) con `0` errores, manteniendo intactos `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`.
+
+**Próximos pasos:** reutilizar `COLORES_ANIO` en cualquier nueva visualización comparativa anual sin alterar las paletas semánticas de los modelos ni de las métricas.
+
+---
+
+### Fase 70: Estandarización de Bloques 5, 6 y 4 (`Venta real` vs. `Pronosticado` y Secuencia `Tabla/Gráfico` $\rightarrow$ `Explicación` $\rightarrow$ `Resumen`) (Aplicado por **gera**, 20/11/2026)
+
+- [x] **Reestructuración comparativa de los Bloques 5 y 6 (y síntesis de Bloques 7–9):**
+  - **Comparación anclada en la `Venta real`:** todas las tablas de métricas (`5.1`, `5.2` y `6.1` a `6.8`) y cuadros resumen colocan siempre en primer lugar la **`Venta real media (USD)`** (`$73,686.36 USD/semana` en las `69` semanas de prueba, `$81,528.80 USD` en San Valentín `2025` y `$3,679,704.43 USD` en el acumulado anual `2025`), seguida inmediatamente por el **`Pronóstico medio (USD)`** (o `Pronosticado`), `Sesgo / Diferencia (USD)`, `MAE (USD)`, `MAE (% media)`, `RMSE (USD)`, `R²` y `Prueba / Entreno`.
+
+  - **Claridad por sección y etiquetas en español:** se añadió una ficha inicial en cada sección (`Objetivo`, `Variables activas`, `Pregunta a responder`), se mapearon las variables técnicas a etiquetas legibles en español (`ETIQUETAS_MODELADO_ES`), se eliminaron los paneles de 4 barras que duplicaban tablas (`6.1` y `6.6`), se incorporaron los rangos de fechas reales en el gráfico de `TimeSeriesSplit` (`6.6`) y se incluyeron las tres barras (`Venta real 2025`, `OLS Base + Calendario` y `OLS + Fourier`) en el gráfico mensual de `6.8`.
+
+- [x] **Secuencia estricta `Gráfico o tabla` $\rightarrow$ `Texto explicativo` $\rightarrow$ `Resumen` en Bloques 5, 6 y 4:**
+  - En los **Bloques 5 y 6 (`5.1`–`6.8`)** y en el **Bloque 4 (`4.0`–`4.8`)**, se separaron todas las celdas que producían múltiples salidas visuales para que cada celda de código genere como máximo **`1 Tabla` o `1 Gráfico`**, seguida de inmediato por su celda Markdown de explicación y cerrando cada sección con un resumen.
+
+- [x] **Verificación y control contable:**
+  - Ejecución completa de las `171` celdas en `.venv` (`sales-revenue-env`) con `0` errores, `0` celdas con salidas visuales múltiples y `0` celdas visuales consecutivas sin explicación intermedia, manteniendo intactos `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`.
+
+**Próximos pasos:** mantener la estructura `Gráfico o tabla` $\rightarrow$ `Texto explicativo` $\rightarrow$ `Resumen` y el orden `Venta real` $\rightarrow$ `Pronosticado` en cualquier ensayo futuro.
+
+---
+
+### Fase 71: Generación en PDF de la Guía de Defensa del Modelo y Explicación de Coeficientes (Aplicado por **gera**, 24/11/2026)
+
+- [x] **Elaboración de documento PDF de defensa ([`guia_defensa_modelo_y_coeficientes.pdf`](guia_defensa_modelo_y_coeficientes.pdf)):**
+  - **Recorrido completo de pruebas (`6.1` a `6.8`):** síntesis ejecutiva de 2 minutos, diagrama de flujo experimental y tabla maestra comparando siempre la **`Venta real media ($73,686.36 USD)`** frente al pronóstico medio, sesgo, `MAE`, `R²` y ratio `Prueba / Entreno` desde los modelos base hasta `OLS Reducido + Fourier`, junto con las verificaciones de `364` días (`6.5`), `TimeSeriesSplit` y `4` sedes maduras (`6.6`), caso puntual San Valentín (`6.7`) y presupuesto `2025` multi-horizonte (`6.8`).
+
+  - **Explicación integral de coeficientes y preguntas de tribunal:** cuadro comparativo de todos los interceptos y coeficientes `OLS` (`Ensayos 1, 2, 3b, 4a y 4b`), explicación matemática de la inversión de signos por colinealidad y su corrección mediante `VIF <= 5`, lectura condicional de los eventos negativos en el modelo semanal frente al modelo anual sin `t-1`, comparación técnica frente a `GradientBoostingRegressor` y respuestas breves para defensa oral.
+
+**Próximos pasos:** utilizar `process/guia_defensa_modelo_y_coeficientes.pdf` como soporte para la defensa oral y ajustar eventuales láminas de presentación según el tiempo disponible.
+
+---
+
+### Fase 72: Incorporación del Diccionario Técnico Completo para Defensa en Guía PDF (Aplicado por **gera**, 24/11/2026)
+
+- [x] **Ampliación de [`guia_defensa_modelo_y_coeficientes.pdf`](guia_defensa_modelo_y_coeficientes.pdf) con diccionario integral de defensa:**
+  - **Modelos y conceptos de ecuación (`5.1`):** definiciones directas y aplicación en el proyecto de `OLS` (*Ordinary Least Squares*), `GradientBoostingRegressor`, modelos ingenuos (*naive baselines*), intercepto ($\beta_0$), principio *ceteris paribus* y variables binarias (*dummies*).
+
+  - **Métricas de error, ajuste y validación (`5.2`):** fórmulas intuitivas y lectura exacta sobre resultados del proyecto para `MAE` (`USD`), `MAE (% media)` (*WMAPE*), `RMSE`, `MAPE (%)`, `R²`, sesgo medio (*bias*), ratio `Prueba / Entreno` (*overfitting*), *data leakage* y `TimeSeriesSplit`.
+
+  - **Diagnóstico estadístico y series temporales (`5.3`):** definiciones aplicadas de multicolinealidad y `VIF`, rezagos (`t-1`, `t-2`, `t-52`) y reversión a la media, calendario minorista `4-5-4` (`364` frente a `371` días), `IVE`, heterocedasticidad, `CV (%)`, `ACF`/`PACF` y armónicos de Fourier.
+
+**Próximos pasos:** utilizar `process/guia_defensa_modelo_y_coeficientes.pdf` como referencia integral de métricas, pruebas y coeficientes durante la defensa oral.
+
+---
+
+### Fase 73: Incorporación de la Síntesis del EDA y Tablas de Mejores Resultados en Guía PDF de Defensa (Aplicado por **gera**, 25/11/2026)
+
+- [x] **Incorporación del Análisis Exploratorio de Datos (`Bloque 4: 2018–2025`) en [`guia_defensa_modelo_y_coeficientes.pdf`](guia_defensa_modelo_y_coeficientes.pdf):**
+  - **Parte I — Comprensión comercial del negocio (`4.1` a `4.4`):** tarjetas ejecutivas con las cifras verificadas de canales y madurez operativa (`$237.55M USD` en `Web Warehouse`, `4` de `13` sedes con `>= 100` semanas tras `t-52`), concentración de Pareto `80/20` y descuentos (`Jewelry` `$151.7 USD/u.`, margen `63.8%`, `68.2%` sin descuento), devoluciones omnicanal (`42.6%` de devoluciones web recibidas en tienda física y salto a `15.1%` en enero) y recurrencia de clientes (`38.6%` recurrentes generan el `71.4%` del ingreso).
+
+  - **Parte II — Puente entre diagnóstico estadístico (`4.5` a `4.8`) y decisiones de modelado:** tabla trazable que vincula cada hallazgo del EDA (`53` semanas minoristas de `2024`, asimetría positiva `2.54`–`5.39`, `IVE Q4 = 1.461`, reducción del `CV (%)` a `21.52%` en *quarter*, `PACF` en `t-1 = 0.823` y `t-52 = 0.320`, y caída de correlación de `t-52` de `0.932` en empresa a `0.332` en sedes maduras) con las decisiones adoptadas en los Bloques 5 y 6 (`shift(52)` a `364` días, `MAE` como métrica rectora, `6` dummies comerciales, poda `VIF <= 5` y armónicos de Fourier).
+
+- [x] **Tablas consolidadas de los mejores resultados por dimensión evaluada (`Venta real` $\rightarrow$ `Pronosticado`):**
+  - **Por familia de modelo (`4.1`):** comparativa directa en las `69` semanas de prueba (`Venta real media = $73,686.36 USD`) entre `OLS Reducido + Fourier` (`$74,361.04 USD`, `MAE = 14.23%`, `R² = 0.66`), `OLS Base + Calendario` (`$74,557.95 USD`, `14.40%`), `GradientBoostingRegressor` (`$77,188.21 USD`, `17.15%`) y `Referencia semana anterior` (`$72,432.14 USD`, `20.26%`).
+
+  - **Por esquema de validación y por horizonte temporal en `2025` (`4.2`):** consolidación de los modelos ganadores en prueba fija `80/20` (`14.23%`), `TimeSeriesSplit` de `5` pliegues (`$90,765.44 USD` real frente a `$89,745.12 USD` pronosticado, `MAE = 13.92%`), semana puntual de San Valentín (`$81,528.80 USD` frente a `$82,009.93 USD`, `0.59%`) y proyección `2025` semanal (`17.21%`), mensual (`9.75%`, `R² = 0.75`), trimestral (`7.46%`, `R² = 0.72`) y anual (`$3,679,704.43 USD` frente a `$3,673,815.65 USD`, `-0.16%`, y `$3,701,829.27 USD`, `+0.60%` en `OLS + Fourier`).
+
+  - **Por ubicación operativa madura (`4.3`):** resultados ganadores en `Web Warehouse` (`OLS Base + Calendario`, `18.47%` vs. `21.32%`, `R² Fourier = 0.85`), `SOHO` (`Boosting de árboles`, `14.21%` vs. `18.80%`), `Williamsburg` (`OLS Reducido + Fourier`, `14.23%` vs. `22.90%`) y `Wedding Annex` (`OLS Reducido + Fourier`, `45.48%` vs. `61.69%`).
+
+**Próximos pasos:** emplear la guía actualizada de extremo a extremo (`EDA` $\rightarrow$ `Modelado` $\rightarrow$ `Mejores Resultados` $\rightarrow$ `Coeficientes` $\rightarrow$ `Diccionario`) para la defensa oral del proyecto.
+
+---
+
+### Fase 74: Incorporación del Análisis en Profundidad de `6.3`, `6.4`, Multicolinealidad y Elección de `VIF` en Guía PDF (Aplicado por **gera**, 25/11/2026)
+
+- [x] **Ampliación de la Sección 3 (`Subsección 3.1`) en [`guia_defensa_modelo_y_coeficientes.pdf`](guia_defensa_modelo_y_coeficientes.pdf):**
+  - **Distinción conceptual y aplicada (`Colinealidad` frente a `Multicolinealidad`):** tarjetas comparativas contrastando la redundancia de pares (`t-1` con `media_movil_4s`) frente a la combinación lineal exacta de tres variables en `Ensayo 3b` (`impulso_4s_12s = media_movil_4s - media_movil_12s`, `VIF = inf`), explicando cómo esa identidad invertía artificialmente `Cierre de Navidad` (`+$22,501 USD`) y `t-2` (`-0.219`).
+
+  - **Justificación metodológica de `VIF <= 5.0` y tablas de recuperación (`6.3b` $\rightarrow$ `6.4a` $\rightarrow$ `6.4b`):** defensa técnica frente a la matriz de correlación de Pearson (que solo evalúa pares) y frente a `Ridge`/`Lasso` (que encogerían hacia cero los saltos reales en dólares de Navidad y Día de la Madre), cuadro completo del `VIF` inicial (`14` var.) frente al depurado (`11` var., `VIF <= 3.47` calculado solo en entrenamiento), aporte ortogonal de los armónicos de Fourier en `6.4b` (`Sesgo = +$674.68 USD`, `MAE = 14.23%`) y frase síntesis lista para el tribunal.
+
+**Próximos pasos:** utilizar `process/guia_defensa_modelo_y_coeficientes.pdf` como guía completa de defensa técnica y de negocio.
+
+---
+
+### Fase 75: Merge de `gera` (`Fases 60–74`) y Sincronización de la Arquitectura Modular en `gera_playground` (Aplicado por **gera**, 28/11/2026)
+
+- [x] **Entrega modular aparte en `gera_playground`:** se integraron los cambios de `origin/gera` hasta el commit `3255e99` (`sales-revenue-jewery.ipynb`, `process/guia_eda_y_modelado_bloque6.md` y `process/guia_defensa_modelo_y_coeficientes.pdf`), manteniendo a [`sales-revenue-jewery.ipynb`](../sales-revenue-jewery.ipynb) intacto como espejo de `gera`/`main` y conservando la entrega modular en `src/`, [`scripts/entrenar_y_evaluar.py`](../scripts/entrenar_y_evaluar.py) y [`sales-revenue-modular.ipynb`](../sales-revenue-modular.ipynb).
+
+- [x] **Actualización del paquete `src/`:**
+  - [`src/config.py`](../src/config.py): incorporación de `COLORES_ANIO` (paleta fija `2018–2025`), `TIENDAS_FISICAS` y `ETIQUETAS_MODELADO_ES`.
+  - [`src/datos.py`](../src/datos.py): ampliación de `CLASIFICACION_NULOS_NEGOCIO` (`item_season`, `promo_name`, `promo_amt` y tickets `Mixed`), `validar_invariantes_limpieza()` y `auditar_signos_y_consistencia()`.
+  - [`src/eda.py`](../src/eda.py) y [`src/graficos.py`](../src/graficos.py): reorganización del **Bloque 4** en Base `4.0` (series `W-SAT` generales y panel operativo), Parte I de negocio (`4.1`–`4.4`: madurez de sedes, catálogo/Pareto/descuentos, devoluciones omnicanal, clientes/ZIP) y Parte II estadística/temporal (`4.5`–`4.8`: control `4-5-4`, distribución semanal del objetivo, dinámica multi-horizonte con `IVE` por `Quarter` y `CV %`, descomposición `2x52`, `ACF`/`PACF` y bivariado `X -> y`).
+  - [`src/variables.py`](../src/variables.py), [`src/evaluacion.py`](../src/evaluacion.py) y [`src/modelos.py`](../src/modelos.py): estandarización de **Bloques 5 y 6** con `Venta real` primero frente a `Pronosticado`, auditoría de coeficientes `3b`, tabla `VIF` depurada (`14` $\rightarrow$ `11` var.), evolución anclada en `0. Referencia base`, rangos de fechas en `TimeSeriesSplit`, generalización multi-ubicación, contraste real Semana `6` + simulador y proyección `2025` en los `4` horizontes.
+
+- [x] **Regeneración y verificación en `.venv` (`sales-revenue-env`):** se regeneró [`sales-revenue-modular.ipynb`](../sales-revenue-modular.ipynb) con las `176` celdas (`403` líneas de código frente a `~2,832` del notebook monolítico), ejecutándolo completo con `0` errores, además de validar [`scripts/entrenar_y_evaluar.py`](../scripts/entrenar_y_evaluar.py), preservando `3,481,156` filas, `37` columnas y `net_sales = $392,170,429.26 USD`.
 
 ---
 

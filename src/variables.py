@@ -5,12 +5,14 @@ import pandas as pd
 from sklearn.linear_model import LinearRegression
 
 from .config import (
+    ETIQUETAS_MODELADO_ES,
     FECHA_FIN_EDA,
     FECHA_INICIO_EDA,
     INDICADORES_EVENTOS_RL,
     UBICACIONES_OPERATIVAS,
     UMBRAL_VIF,
     VARIABLES_BASE_RL,
+    VARIABLES_COMPLETO_SIN_FOURIER_RL,
     VARIABLES_FOURIER_RL,
     VARIABLES_HISTORIA_EXT_RL,
 )
@@ -94,6 +96,23 @@ def construir_serie_semanal_base(
     continuidad = semanal["venta_neta"].shift(1).rolling(4).count().eq(4)
     datos_base = semanal.loc[continuidad].dropna(subset=VARIABLES_BASE_RL + ["venta_neta"]).copy()
     return semanal, datos_base, int(len(ventas_loc))
+
+
+def formatear_vista_base(datos_rl: pd.DataFrame, n_filas: int = 5) -> pd.DataFrame:
+    """Devuelve la vista inicial 5.1 con Venta real semanal primero y etiquetas en español."""
+    vista = (
+        datos_rl[["retail_year", "retail_week", "venta_neta", "venta_semana_anterior", "venta_hace_52_semanas"]]
+        .head(n_filas)
+        .rename(columns={
+            "retail_year": "Año minorista",
+            "retail_week": "Semana minorista",
+            "venta_neta": "Venta real semanal (USD)",
+            "venta_semana_anterior": "Venta semana anterior t-1 (USD)",
+            "venta_hace_52_semanas": "Venta hace 52 semanas t-52 (USD)",
+        })
+    )
+    vista.index.name = "Sábado de cierre"
+    return vista
 
 
 def calcular_indicadores_calendario_fecha(fecha_objetivo: pd.Timestamp) -> dict[str, int]:
@@ -197,11 +216,11 @@ def calcular_vif_tabla(df_vars: pd.DataFrame) -> pd.Series:
 
 def podar_por_vif(
     datos_entrenamiento: pd.DataFrame,
-    columnas_candidatas: list[str],
+    columnas_candidatas: list[str] = VARIABLES_COMPLETO_SIN_FOURIER_RL,
     columnas_protegidas: list[str] = VARIABLES_BASE_RL,
     umbral_vif: float = UMBRAL_VIF,
 ) -> tuple[list[str], pd.DataFrame, list[tuple[str, float]]]:
-    """Elimina iterativamente la variable no protegida con mayor VIF hasta cumplir <= umbral."""
+    """Elimina iterativamente la variable no protegida con mayor VIF y devuelve tabla en español."""
     X_ent = datos_entrenamiento[columnas_candidatas].astype(float)
     vif_inicial = calcular_vif_tabla(X_ent)
     restantes = list(columnas_candidatas)
@@ -217,11 +236,22 @@ def podar_por_vif(
         restantes.remove(peor_var)
 
     vif_final = calcular_vif_tabla(X_ent[restantes])
-    tabla_comparativa = pd.DataFrame({
-        f"VIF inicial ({len(columnas_candidatas)} var.)": vif_inicial,
-        "VIF depurado": vif_final,
-    })
-    return restantes, tabla_comparativa, eliminadas
+    tabla_vif = pd.DataFrame({
+        "Variable": [ETIQUETAS_MODELADO_ES[c] for c in columnas_candidatas],
+        f"VIF inicial ({len(columnas_candidatas)} var.)": [
+            "inf (colinealidad exacta)" if np.isinf(vif_inicial[c]) else f"{vif_inicial[c]:.2f}"
+            for c in columnas_candidatas
+        ],
+        f"VIF depurado ({len(restantes)} var.)": [
+            f"{vif_final[c]:.2f}" if c in vif_final.index else "—"
+            for c in columnas_candidatas
+        ],
+        "Decisión": [
+            f"Conservada (VIF <= {umbral_vif:.1f})" if c in vif_final.index else f"Eliminada por redundancia (VIF > {umbral_vif:.1f})"
+            for c in columnas_candidatas
+        ],
+    }).set_index("Variable")
+    return restantes, tabla_vif, eliminadas
 
 
 def construir_todas_las_variables_semanales(

@@ -1,5 +1,7 @@
 """Cálculo de métricas, comparativas de ensayos y verificaciones de cierre."""
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
@@ -7,8 +9,11 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 from .config import (
     COLUMNAS_CONTABLES_ESPERADAS,
+    ETIQUETAS_MODELADO_ES,
     FILAS_CONTABLES_ESPERADAS,
     INDICADORES_EVENTOS_RL,
+    VARIABLES_CAL_RL,
+    VARIABLES_COMPLETO_SIN_FOURIER_RL,
     VENTAS_NETAS_CONTROL,
 )
 from .datos import validar_nulos
@@ -21,16 +26,20 @@ def resumir_metricas_modelo(
     y_ent_real: pd.Series | None = None,
     y_ent_pred: np.ndarray | pd.Series | None = None,
 ) -> dict[str, float | str]:
-    """Calcula MAE, MAPE, RMSE, R², sesgo medio y razón de generalización Prueba/Entreno."""
+    """Calcula Venta real media, Pronóstico medio, Sesgo medio, MAE, MAPE, RMSE, R² y Prueba/Entreno."""
     mae_prueba = float(mean_absolute_error(y_real, y_pred))
+    media_real = float(np.mean(y_real))
+    media_pred = float(np.mean(y_pred))
     fila: dict[str, float | str] = {
         "Modelo": nombre_modelo,
+        "Venta real media (USD)": media_real,
+        "Pronóstico medio (USD)": media_pred,
+        "Sesgo medio (USD)": float(np.mean(y_pred - y_real)),
         "MAE (USD)": mae_prueba,
-        "MAE (% media)": mae_prueba / float(y_real.mean()) * 100,
+        "MAE (% media)": mae_prueba / media_real * 100,
         "MAPE (%)": float((np.abs(y_real - y_pred) / y_real).mean() * 100),
         "RMSE (USD)": float(np.sqrt(mean_squared_error(y_real, y_pred))),
         "R²": float(r2_score(y_real, y_pred)),
-        "Sesgo (USD)": float(np.mean(y_pred - y_real)),
     }
     if y_ent_real is not None and y_ent_pred is not None:
         mae_ent = float(mean_absolute_error(y_ent_real, y_ent_pred))
@@ -39,103 +48,182 @@ def resumir_metricas_modelo(
     return fila
 
 
-def metricas_por_horizonte(
-    nombre: str, real: pd.Series, pred: pd.Series | np.ndarray, media_ref: float
+def metricas_horizonte_2025(
+    horizonte_etq: str, modelo_etq: str, real: pd.Series, pred: pd.Series | np.ndarray
 ) -> dict[str, float | str]:
-    """Calcula MAE, MAPE, RMSE y R² para cada horizonte temporal de 2025."""
+    """Calcula Venta real media/total, Pronosticado, Diferencia y métricas por horizonte de 2025."""
+    real_m = float(np.mean(real))
+    pred_m = float(np.mean(pred))
     mae = float(mean_absolute_error(real, pred))
+    es_total_unico = len(real) == 1
     return {
-        "Horizonte y modelo en 2025": nombre,
+        "Horizonte en 2025": horizonte_etq,
+        "Modelo": modelo_etq,
+        "Venta real por período (USD)": real_m,
+        "Pronosticado por período (USD)": pred_m,
+        "Diferencia por período (USD)": pred_m - real_m,
+        "Diferencia (%)": (pred_m - real_m) / real_m * 100,
         "MAE (USD)": mae,
-        "MAE (% media)": mae / float(media_ref) * 100,
-        "MAPE (%)": float((np.abs(real - pred) / real).mean() * 100),
-        "RMSE (USD)": float(np.sqrt(mean_squared_error(real, pred))),
-        "R²": float(r2_score(real, pred)),
+        "MAE (% media)": mae / real_m * 100,
+        "RMSE (USD)": np.nan if es_total_unico else float(np.sqrt(mean_squared_error(real, pred))),
+        "R²": np.nan if es_total_unico else float(r2_score(real, pred)),
     }
 
 
-def comparar_contra_referencia(
-    tabla_base: pd.DataFrame, tabla_nueva: pd.DataFrame, sufijo_nuevo: str = "+ Calendario"
-) -> pd.DataFrame:
-    """Construye la tabla comparativa de MAE y R² entre dos ensayos consecutivos."""
-    modelos = ["Regresión lineal (OLS)", "Boosting de árboles"]
+def comparar_contra_base_e2(tabla_e1: pd.DataFrame, tabla_e2: pd.DataFrame) -> pd.DataFrame:
+    """Construye la tabla comparativa detallada del Ensayo 2 (+ Calendario) frente a Ensayo 1."""
     return pd.DataFrame({
-        "MAE Base (USD)": tabla_base.loc[modelos, "MAE (USD)"],
-        f"MAE {sufijo_nuevo} (USD)": tabla_nueva.loc[modelos, "MAE (USD)"],
-        "Cambio MAE (%)": (tabla_nueva.loc[modelos, "MAE (USD)"] / tabla_base.loc[modelos, "MAE (USD)"] - 1) * 100,
-        "R² Base": tabla_base.loc[modelos, "R²"],
-        f"R² {sufijo_nuevo}": tabla_nueva.loc[modelos, "R²"],
+        "Venta real media (USD)": tabla_e2["Venta real media (USD)"],
+        "Pronóstico medio (USD)": tabla_e2["Pronóstico medio (USD)"],
+        "Sesgo medio (USD)": tabla_e2["Sesgo medio (USD)"],
+        "MAE Base (USD)": tabla_e1["MAE (USD)"],
+        "MAE + Calendario (USD)": tabla_e2["MAE (USD)"],
+        "Cambio MAE (%)": (tabla_e2["MAE (USD)"] / tabla_e1["MAE (USD)"] - 1) * 100,
+        "MAE (% media)": tabla_e2["MAE (% media)"],
+        "RMSE (USD)": tabla_e2["RMSE (USD)"],
+        "R² Base": tabla_e1["R²"],
+        "R² + Calendario": tabla_e2["R²"],
+        "Prueba / Entreno": tabla_e2["Prueba / Entreno"],
     })
 
 
+def resumir_efectos_calendario_e2(
+    modelos_e2: dict[str, Any], media_prueba: float
+) -> tuple[pd.Series, pd.DataFrame]:
+    """Extrae efectos marginales en USD del Ensayo 2 y construye la tabla ordenada por impacto."""
+    efectos_cal_usd = pd.Series(modelos_e2["OLS"].coef_[2:], index=INDICADORES_EVENTOS_RL)
+    tabla = pd.DataFrame({
+        "Evento comercial": [ETIQUETAS_MODELADO_ES[k] for k in INDICADORES_EVENTOS_RL],
+        "Efecto semanal estimado en OLS (USD)": efectos_cal_usd.values,
+        "Efecto sobre la venta media (%)": efectos_cal_usd.values / media_prueba * 100,
+        "Importancia en Boosting (%)": modelos_e2["Boosting"].feature_importances_[2:] * 100,
+    }).set_index("Evento comercial").sort_values("Efecto semanal estimado en OLS (USD)", ascending=False)
+    return efectos_cal_usd, tabla
+
+
 def resumir_ensayos_1_a_3(etapas: list[tuple[str, int, pd.DataFrame]]) -> pd.DataFrame:
-    """Agrupa las métricas clave de los ensayos 1 a 3b en una sola tabla comparativa."""
-    filas = [
+    """Agrupa las métricas clave de los ensayos 1 a 3b en MultiIndex (Ensayo, Modelo)."""
+    filas = []
+    for nom_ens, n_v, tab_e in etapas:
+        for mod_nom in ["Regresión lineal (OLS)", "Boosting de árboles"]:
+            r_m = tab_e.loc[mod_nom]
+            filas.append({
+                "Ensayo": nom_ens,
+                "Modelo": mod_nom,
+                "N° var.": n_v,
+                "Venta real media (USD)": r_m["Venta real media (USD)"],
+                "Pronóstico medio (USD)": r_m["Pronóstico medio (USD)"],
+                "Sesgo medio (USD)": r_m["Sesgo medio (USD)"],
+                "MAE (USD)": r_m["MAE (USD)"],
+                "MAE (% media)": r_m["MAE (% media)"],
+                "RMSE (USD)": r_m["RMSE (USD)"],
+                "R²": r_m["R²"],
+            })
+    return pd.DataFrame(filas).set_index(["Ensayo", "Modelo"])
+
+
+def auditar_coeficientes_3b(
+    modelos_e2: dict[str, Any], modelos_e3b: dict[str, Any]
+) -> tuple[pd.DataFrame, pd.Series]:
+    """Compara coeficientes OLS del Ensayo 2 frente al Ensayo 3b e importancia en Boosting."""
+    coef_e2_map = pd.Series(modelos_e2["OLS"].coef_, index=VARIABLES_CAL_RL)
+    coef_3b = pd.Series(modelos_e3b["OLS"].coef_, index=VARIABLES_COMPLETO_SIN_FOURIER_RL)
+    imp_3b = pd.Series(modelos_e3b["Boosting"].feature_importances_ * 100, index=VARIABLES_COMPLETO_SIN_FOURIER_RL)
+    diag = pd.DataFrame({
+        "Variable": [ETIQUETAS_MODELADO_ES[c] for c in VARIABLES_COMPLETO_SIN_FOURIER_RL],
+        "Coeficiente OLS en Ensayo 2 (8 var.)": [coef_e2_map.get(c, np.nan) for c in VARIABLES_COMPLETO_SIN_FOURIER_RL],
+        "Coeficiente OLS en Ensayo 3b (14 var.)": coef_3b.values,
+        "Importancia en Boosting 3b (%)": imp_3b.values,
+    }).set_index("Variable")
+    return diag, imp_3b
+
+
+def construir_tabla_evolucion_completa(
+    tabla_e1: pd.DataFrame, registro_ensayos: list[dict[str, Any]]
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Construye el DataFrame de evolución y la tabla completa anclada en 0. Referencia base."""
+    df_evolucion = pd.DataFrame(registro_ensayos)
+    filas_ref_evo = [
         {
-            "Ensayo": nombre,
-            "N° var.": n_vars,
-            "MAE Lineal (USD)": tabla.loc["Regresión lineal (OLS)", "MAE (USD)"],
-            "R² Lineal": tabla.loc["Regresión lineal (OLS)", "R²"],
-            "MAE Boosting (USD)": tabla.loc["Boosting de árboles", "MAE (USD)"],
-            "R² Boosting": tabla.loc["Boosting de árboles", "R²"],
-        }
-        for nombre, n_vars, tabla in etapas
+            "Ensayo": "0. Referencia base",
+            "Modelo": "Referencia: semana anterior (t-1)",
+            "N° var.": 1,
+            "Venta real media (USD)": tabla_e1.loc["Referencia: semana anterior", "Venta real media (USD)"],
+            "Pronóstico medio (USD)": tabla_e1.loc["Referencia: semana anterior", "Pronóstico medio (USD)"],
+            "Sesgo medio (USD)": tabla_e1.loc["Referencia: semana anterior", "Sesgo medio (USD)"],
+            "MAE (USD)": tabla_e1.loc["Referencia: semana anterior", "MAE (USD)"],
+            "MAE (% media)": tabla_e1.loc["Referencia: semana anterior", "MAE (% media)"],
+            "RMSE (USD)": tabla_e1.loc["Referencia: semana anterior", "RMSE (USD)"],
+            "R²": tabla_e1.loc["Referencia: semana anterior", "R²"],
+            "MAE entreno (USD)": np.nan,
+            "Prueba / Entreno": np.nan,
+        },
+        {
+            "Ensayo": "0. Referencia base",
+            "Modelo": "Referencia: año anterior (t-52)",
+            "N° var.": 1,
+            "Venta real media (USD)": tabla_e1.loc["Referencia: año anterior", "Venta real media (USD)"],
+            "Pronóstico medio (USD)": tabla_e1.loc["Referencia: año anterior", "Pronóstico medio (USD)"],
+            "Sesgo medio (USD)": tabla_e1.loc["Referencia: año anterior", "Sesgo medio (USD)"],
+            "MAE (USD)": tabla_e1.loc["Referencia: año anterior", "MAE (USD)"],
+            "MAE (% media)": tabla_e1.loc["Referencia: año anterior", "MAE (% media)"],
+            "RMSE (USD)": tabla_e1.loc["Referencia: año anterior", "RMSE (USD)"],
+            "R²": tabla_e1.loc["Referencia: año anterior", "R²"],
+            "MAE entreno (USD)": np.nan,
+            "Prueba / Entreno": np.nan,
+        },
     ]
-    return pd.DataFrame(filas).set_index("Ensayo")
+    tabla_sobreajuste = (
+        pd.concat([pd.DataFrame(filas_ref_evo), df_evolucion], ignore_index=True)
+        .set_index(["Ensayo", "Modelo"])[[
+            "N° var.", "Venta real media (USD)", "Pronóstico medio (USD)", "Sesgo medio (USD)",
+            "MAE (USD)", "MAE (% media)", "RMSE (USD)", "R²", "MAE entreno (USD)", "Prueba / Entreno",
+        ]]
+    )
+    return df_evolucion, tabla_sobreajuste
 
 
 def comparar_rezago_364_vs_retail_week(
     datos: pd.DataFrame,
     idx_entrenamiento: pd.DatetimeIndex,
     idx_prueba: pd.DatetimeIndex,
-    tabla_e2: pd.DataFrame,
+    pred_e2: pd.DataFrame,
 ) -> tuple[pd.DataFrame, float, float]:
     """Compara la alineación por 364 días (shift 52) frente al emparejamiento por retail_week."""
     sub_prueba = datos.loc[idx_prueba]
     y_test = datos.loc[idx_prueba, "venta_neta"]
-    media_prueba = float(y_test.mean())
     dias_desfase_rw = (sub_prueba.index - pd.to_datetime(sub_prueba["fecha_ref_rw"])).dt.days
     dias_2025 = int(dias_desfase_rw[sub_prueba.index.year == 2025].mode().iloc[0])
 
     cols_cal_rw = ["venta_semana_anterior", "venta_anio_anterior"] + INDICADORES_EVENTOS_RL
     idx_tr_rw = datos.loc[idx_entrenamiento].dropna(subset=["venta_anio_anterior"]).index
     mod_ols_rw = LinearRegression().fit(datos.loc[idx_tr_rw, cols_cal_rw], datos.loc[idx_tr_rw, "venta_neta"])
-    pred_ols_rw = mod_ols_rw.predict(datos.loc[idx_prueba, cols_cal_rw])
+    pred_ols_rw = pd.Series(mod_ols_rw.predict(datos.loc[idx_prueba, cols_cal_rw]), index=idx_prueba)
 
-    verificacion = pd.DataFrame([
-        {
-            "Criterio de rezago anual": "Referencia ingenua por retail_week (371 días en 2025)",
-            "Días en 2025": dias_2025,
-            "MAE prueba (USD)": mean_absolute_error(y_test, sub_prueba["venta_anio_anterior"]),
-            "MAE (% media)": mean_absolute_error(y_test, sub_prueba["venta_anio_anterior"]) / media_prueba * 100,
-            "R² prueba": r2_score(y_test, sub_prueba["venta_anio_anterior"]),
-        },
-        {
-            "Criterio de rezago anual": "Referencia ingenua por 364 días exactos (shift 52)",
-            "Días en 2025": 364,
-            "MAE prueba (USD)": mean_absolute_error(y_test, sub_prueba["venta_hace_52_semanas"]),
-            "MAE (% media)": mean_absolute_error(y_test, sub_prueba["venta_hace_52_semanas"]) / media_prueba * 100,
-            "R² prueba": r2_score(y_test, sub_prueba["venta_hace_52_semanas"]),
-        },
-        {
-            "Criterio de rezago anual": "Regresión lineal (Base + Calendario) con retail_week",
-            "Días en 2025": dias_2025,
-            "MAE prueba (USD)": mean_absolute_error(y_test, pred_ols_rw),
-            "MAE (% media)": mean_absolute_error(y_test, pred_ols_rw) / media_prueba * 100,
-            "R² prueba": r2_score(y_test, pred_ols_rw),
-        },
-        {
-            "Criterio de rezago anual": "Regresión lineal (Base + Calendario) con 364 días (elegido)",
-            "Días en 2025": 364,
-            "MAE prueba (USD)": tabla_e2.loc["Regresión lineal (OLS)", "MAE (USD)"],
-            "MAE (% media)": tabla_e2.loc["Regresión lineal (OLS)", "MAE (% media)"],
-            "R² prueba": tabla_e2.loc["Regresión lineal (OLS)", "R²"],
-        },
-    ]).set_index("Criterio de rezago anual")
+    filas_364 = []
+    for etiqueta_crit, dias_crit, serie_pred_crit in [
+        ("OLS (Base + Calendario) con 364 días (shift 52, elegido)", 364, pred_e2["Regresión lineal (OLS)"]),
+        ("OLS (Base + Calendario) con retail_week (371 días)", dias_2025, pred_ols_rw),
+        ("Referencia año anterior con 364 días (shift 52, elegido)", 364, sub_prueba["venta_hace_52_semanas"]),
+        ("Referencia año anterior con retail_week (371 días)", dias_2025, sub_prueba["venta_anio_anterior"]),
+    ]:
+        m_c = resumir_metricas_modelo(etiqueta_crit, y_test, serie_pred_crit)
+        filas_364.append({
+            "Modelo y criterio de rezago anual": etiqueta_crit,
+            "Días en 2025": dias_crit,
+            "Venta real media (USD)": m_c["Venta real media (USD)"],
+            "Pronóstico medio (USD)": m_c["Pronóstico medio (USD)"],
+            "Sesgo medio (USD)": m_c["Sesgo medio (USD)"],
+            "MAE prueba (USD)": m_c["MAE (USD)"],
+            "MAE (% media)": m_c["MAE (% media)"],
+            "RMSE prueba (USD)": m_c["RMSE (USD)"],
+            "R² prueba": m_c["R²"],
+        })
 
-    mejora_ref = float((verificacion.iloc[1]["MAE prueba (USD)"] / verificacion.iloc[0]["MAE prueba (USD)"] - 1) * 100)
-    mejora_ols = float((verificacion.iloc[3]["MAE prueba (USD)"] / verificacion.iloc[2]["MAE prueba (USD)"] - 1) * 100)
-    return verificacion, mejora_ref, mejora_ols
+    verificacion = pd.DataFrame(filas_364).set_index("Modelo y criterio de rezago anual")
+    mejora_ols = float((verificacion.iloc[0]["MAE prueba (USD)"] / verificacion.iloc[1]["MAE prueba (USD)"] - 1) * 100)
+    mejora_ref = float((verificacion.iloc[2]["MAE prueba (USD)"] / verificacion.iloc[3]["MAE prueba (USD)"] - 1) * 100)
+    return verificacion, mejora_ols, mejora_ref
 
 
 def verificar_cierre_contable(

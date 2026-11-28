@@ -16,9 +16,12 @@ from .config import (
 )
 
 CLASIFICACION_NULOS_NEGOCIO = {
+    "item_season": "Vacía en origen (100% nulos en extracción BigQuery)",
+    "promo_name": "Vacía en origen (100% nulos en extracción BigQuery)",
+    "promo_amt": "Vacía en origen (100% nulos en extracción BigQuery)",
     "return_reason": "No aplicable en ventas; puede faltar en devoluciones",
-    "return_lag_days": "No aplicable o desconocido según la operación",
-    "orig_location_name": "Origen no aplicable o no informado",
+    "return_lag_days": "Devoluciones y ventas de cambio (Mixed); nulo en ventas ordinarias",
+    "orig_location_name": "Devoluciones y ventas de cambio (Mixed); no aplicable en ventas ordinarias",
     "ship_to_postal": "Condicional por Canal (Físico vs Web)",
     "subclass1": "Jerarquía de Catálogo (Nivel 3)",
     "markdown": "Financiero (MSRP pleno, rebaja = $0)",
@@ -189,6 +192,30 @@ def validar_nulos(datos: pd.DataFrame, nulos_rezago_esperados: int) -> pd.Series
     return nulos
 
 
+def validar_invariantes_limpieza(datos: pd.DataFrame) -> None:
+    """Verifica invariantes de rango y consistencia temporal sin modificar datos."""
+    rezagos_validos = datos["return_lag_days"].dropna()
+    assert (rezagos_validos >= 0).all(), "Existen rezagos de devolución negativos"
+    assert (datos["markdown"] <= 0.0).all(), "Existen valores positivos inesperados en markdown"
+    assert datos["hour"].between(0, 23).all(), "Existen horas fuera del rango 0-23"
+    fecha_str_esperada = pd.to_datetime(datos["date"]).dt.strftime("%Y%m%d").astype("int64")
+    assert (fecha_str_esperada == datos["date_key"]).all(), "Inconsistencia entre date y date_key"
+
+
+def auditar_signos_y_consistencia(datos: pd.DataFrame) -> pd.DataFrame:
+    """Genera la auditoría cuantitativa de tickets Mixed, signos y consistencia contable."""
+    return pd.DataFrame([
+        ("Ventas en tickets Mixed con return_lag_days informado (~is_return)", int((~datos["is_return"] & datos["return_lag_days"].notna()).sum())),
+        ("Ventas (~is_return) con net_sales < 0", int((~datos["is_return"] & (datos["net_sales"] < 0)).sum())),
+        ("Devoluciones (is_return) con net_sales > 0", int((datos["is_return"] & (datos["net_sales"] > 0)).sum())),
+        ("Líneas con qty fraccionaria (±0.5 en Jewelry)", int((datos["qty"] % 1 != 0).sum())),
+        ("Líneas con discount_total < 0", int((datos["discount_total"] < 0).sum())),
+        ("Líneas con |margin - (net_sales - cogs)| > $0.01", int(((datos["margin"] - (datos["net_sales"] - datos["cogs"])).abs() > 0.01).sum())),
+        ("Ventas (~is_return) con cogs == 0", int((~datos["is_return"] & (datos["cogs"] == 0)).sum())),
+        ("Líneas con is_employee_sale == True", int(datos["is_employee_sale"].sum())),
+    ], columns=["Control de auditoría (sin exclusión)", "Líneas"])
+
+
 def imputar_valores_faltantes(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Elimina columnas 100% vacías y aplica imputación semántica conservando todas las filas."""
     filas_previas = len(df)
@@ -237,6 +264,7 @@ def imputar_valores_faltantes(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str,
     )
 
     nulos_por_columna = validar_nulos(df_tratado, nulos_rezago_previos)
+    validar_invariantes_limpieza(df_tratado)
     resumen_num_cero = pd.DataFrame({
         "Columna": columnas_num_imputadas,
         "Valores Nulos": [int(df_tratado[c].isnull().sum()) for c in columnas_num_imputadas],

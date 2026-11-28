@@ -12,8 +12,8 @@ from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import TimeSeriesSplit, train_test_split
 
-from .config import RUTA_ARTEFACTOS_MODELOS, UBICACIONES_OPERATIVAS, VARIABLES_BASE_RL, VARIABLES_CAL_RL
-from .evaluacion import metricas_por_horizonte, resumir_metricas_modelo
+from .config import RUTA_ARTEFACTOS_MODELOS, UBICACIONES_OPERATIVAS, VARIABLES_BASE_RL
+from .evaluacion import metricas_horizonte_2025, resumir_metricas_modelo
 from .variables import (
     calcular_armonicos_fourier,
     calcular_indicadores_calendario_fecha,
@@ -49,12 +49,34 @@ def particionar_cronologico(
     columnas_iniciales: list[str] = VARIABLES_BASE_RL,
     test_size: float = 0.20,
 ) -> dict[str, Any]:
-    """Divide la serie semanal cronológicamente sin mezclar orden temporal (80/20)."""
+    """Divide la serie semanal cronológicamente (80/20) y construye la tabla resumen 5.2."""
     datos_train, datos_test = train_test_split(datos, test_size=test_size, shuffle=False)
     idx_train = datos_train.index
     idx_test = datos_test.index
     y_train = datos.loc[idx_train, "venta_neta"]
     y_test = datos.loc[idx_test, "venta_neta"]
+
+    resumen_particion = pd.DataFrame([
+        {
+            "Tramo cronológico": "Entrenamiento (80%)",
+            "Semanas": len(idx_train),
+            "% de semanas": len(idx_train) / len(datos) * 100,
+            "Desde": idx_train.min().strftime("%d/%m/%Y"),
+            "Hasta": idx_train.max().strftime("%d/%m/%Y"),
+            "Venta real media semanal (USD)": y_train.mean(),
+            "Venta real total acumulada (USD)": y_train.sum(),
+        },
+        {
+            "Tramo cronológico": "Prueba ciega (20%)",
+            "Semanas": len(idx_test),
+            "% de semanas": len(idx_test) / len(datos) * 100,
+            "Desde": idx_test.min().strftime("%d/%m/%Y"),
+            "Hasta": idx_test.max().strftime("%d/%m/%Y"),
+            "Venta real media semanal (USD)": y_test.mean(),
+            "Venta real total acumulada (USD)": y_test.sum(),
+        },
+    ]).set_index("Tramo cronológico")
+
     return {
         "datos_train": datos_train,
         "datos_test": datos_test,
@@ -65,6 +87,7 @@ def particionar_cronologico(
         "y_train": y_train,
         "y_test": y_test,
         "media_prueba": float(y_test.mean()),
+        "resumen_particion": resumen_particion,
     }
 
 
@@ -78,7 +101,7 @@ def ejecutar_ensayo(
     fabricas_modelos: dict[str, Callable[[], Any]] | None = None,
     registrar: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
-    """Entrena los modelos candidatos sobre el mismo corte cronológico y evalúa métricas."""
+    """Entrena modelos candidatos en el corte 80/20 común y devuelve tabla con Venta real primero."""
     assert datos[columnas].isna().sum().sum() == 0, f"Existen nulos inesperados en {nombre_ensayo}"
     assert datos.index.equals(idx_train.append(idx_test)), "Cambió el universo de semanas"
 
@@ -92,21 +115,21 @@ def ejecutar_ensayo(
 
     pred_df = pd.DataFrame({
         "Venta real": y_test,
-        "Referencia: año anterior": datos.loc[idx_test, "venta_hace_52_semanas"],
-        "Referencia: semana anterior": datos.loc[idx_test, "venta_semana_anterior"],
         "Regresión lineal (OLS)": mod_ols.predict(X_te),
         "Boosting de árboles": mod_gb.predict(X_te),
+        "Referencia: semana anterior": datos.loc[idx_test, "venta_semana_anterior"],
+        "Referencia: año anterior": datos.loc[idx_test, "venta_hace_52_semanas"],
     }, index=idx_test)
 
     filas = [
-        resumir_metricas_modelo("Referencia: año anterior", y_test, pred_df["Referencia: año anterior"]),
-        resumir_metricas_modelo("Referencia: semana anterior", y_test, pred_df["Referencia: semana anterior"]),
         resumir_metricas_modelo(
             "Regresión lineal (OLS)", y_test, pred_df["Regresión lineal (OLS)"], y_train, mod_ols.predict(X_tr)
         ),
         resumir_metricas_modelo(
             "Boosting de árboles", y_test, pred_df["Boosting de árboles"], y_train, mod_gb.predict(X_tr)
         ),
+        resumir_metricas_modelo("Referencia: semana anterior", y_test, pred_df["Referencia: semana anterior"]),
+        resumir_metricas_modelo("Referencia: año anterior", y_test, pred_df["Referencia: año anterior"]),
     ]
     tabla = pd.DataFrame(filas).set_index("Modelo")
 
@@ -118,16 +141,41 @@ def ejecutar_ensayo(
                 "Ensayo": nombre_ensayo,
                 "N° var.": len(columnas),
                 "Modelo": modelo_nom,
+                "Venta real media (USD)": row["Venta real media (USD)"],
+                "Pronóstico medio (USD)": row["Pronóstico medio (USD)"],
+                "Sesgo medio (USD)": row["Sesgo medio (USD)"],
                 "MAE (USD)": row["MAE (USD)"],
                 "MAE (% media)": row["MAE (% media)"],
                 "RMSE (USD)": row["RMSE (USD)"],
                 "R²": row["R²"],
-                "Sesgo (USD)": row["Sesgo (USD)"],
                 "MAE entreno (USD)": row.get("MAE entreno (USD)", np.nan),
                 "Prueba / Entreno": row.get("Prueba / Entreno", np.nan),
             })
 
     return tabla, pred_df, {"OLS": mod_ols, "Boosting": mod_gb}
+
+
+def construir_top_errores_e1(pred_e1: pd.DataFrame, top_n: int = 5) -> pd.DataFrame:
+    """Devuelve las semanas con mayor error absoluto del Ensayo 1 con contexto comercial."""
+    fechas_top = (pred_e1["Regresión lineal (OLS)"] - pred_e1["Venta real"]).abs().nlargest(top_n).index
+    contexto_fechas = {
+        pd.Timestamp("2025-12-20"): "Previa de Navidad 2025",
+        pd.Timestamp("2025-01-04"): "1ª semana enero (post-Navidad)",
+        pd.Timestamp("2024-12-21"): "Previa de Navidad 2024",
+        pd.Timestamp("2025-09-20"): "Pico puntual septiembre 2025",
+        pd.Timestamp("2025-08-09"): "Semana posterior a pico de agosto",
+    }
+    errores_top = pd.DataFrame({
+        "Contexto comercial": [contexto_fechas.get(f, "Semana regular") for f in fechas_top],
+        "Venta real (USD)": pred_e1.loc[fechas_top, "Venta real"],
+        "Pronosticado OLS (USD)": pred_e1.loc[fechas_top, "Regresión lineal (OLS)"],
+        "Pronosticado Boosting (USD)": pred_e1.loc[fechas_top, "Boosting de árboles"],
+        "Ref. semana anterior (USD)": pred_e1.loc[fechas_top, "Referencia: semana anterior"],
+        "Ref. año anterior (USD)": pred_e1.loc[fechas_top, "Referencia: año anterior"],
+        "Desvío OLS (USD)": pred_e1.loc[fechas_top, "Regresión lineal (OLS)"] - pred_e1.loc[fechas_top, "Venta real"],
+    }, index=fechas_top)
+    errores_top.index.name = "Sábado de cierre"
+    return errores_top
 
 
 def evaluar_comparativa_y_tscv(
@@ -142,20 +190,20 @@ def evaluar_comparativa_y_tscv(
     n_splits: int = 5,
     test_size: int = 40,
 ) -> dict[str, Any]:
-    """Evalúa los modelos seleccionados en prueba fija y en validación cruzada temporal."""
+    """Evalúa los modelos seleccionados en prueba fija y en TimeSeriesSplit de 5 pliegues."""
     y_test = datos.loc[idx_prueba, "venta_neta"]
     metodos = [
-        "Regresión lineal (Base + Cal.)",
-        "Modelo Reducido (VIF <= 5)",
         "OLS Reducido + Fourier",
+        "Modelo Reducido (VIF <= 5)",
+        "Regresión lineal (Base + Cal.)",
         "Boosting de árboles",
         "Referencia anual",
     ]
     predicciones_prueba = pd.DataFrame({
         "Venta real": y_test,
-        "Regresión lineal (Base + Cal.)": pred_e2["Regresión lineal (OLS)"],
-        "Modelo Reducido (VIF <= 5)": pred_e4a["Regresión lineal (OLS)"],
         "OLS Reducido + Fourier": pred_e4b["Regresión lineal (OLS)"],
+        "Modelo Reducido (VIF <= 5)": pred_e4a["Regresión lineal (OLS)"],
+        "Regresión lineal (Base + Cal.)": pred_e2["Regresión lineal (OLS)"],
         "Boosting de árboles": pred_e2["Boosting de árboles"],
         "Referencia anual": datos.loc[idx_prueba, "venta_hace_52_semanas"],
     }, index=idx_prueba)
@@ -173,9 +221,14 @@ def evaluar_comparativa_y_tscv(
 
     tscv = TimeSeriesSplit(n_splits=n_splits, test_size=test_size)
     registros_tscv = []
+    etiquetas_pliegue_fechas = {}
     for pliegue, (idx_ent, idx_val) in enumerate(tscv.split(datos), start=1):
         y_ent_cv = datos["venta_neta"].iloc[idx_ent]
         y_val_cv = datos["venta_neta"].iloc[idx_val]
+        f_ini = datos.index[idx_val[0]].strftime("%m/%Y")
+        f_fin = datos.index[idx_val[-1]].strftime("%m/%Y")
+        etiquetas_pliegue_fechas[f"Pliegue {pliegue}"] = f"Pliegue {pliegue}\n({f_ini} a {f_fin})"
+
         pred_cv = {
             nombre: clone(estimador).fit(datos[cols].iloc[idx_ent], y_ent_cv).predict(datos[cols].iloc[idx_val])
             for nombre, (cols, estimador) in espec_cv.items()
@@ -187,6 +240,9 @@ def evaluar_comparativa_y_tscv(
             registros_tscv.append({
                 "Pliegue": f"Pliegue {pliegue}",
                 "Método": metodo,
+                "Venta real media (USD)": float(y_val_cv.mean()),
+                "Pronóstico medio (USD)": float(np.mean(y_hat)),
+                "Sesgo medio (USD)": float(np.mean(y_hat - y_val_cv)),
                 "MAE (USD)": mae_cv,
                 "MAE (% media)": mae_cv / float(y_val_cv.mean()) * 100,
                 "RMSE (USD)": float(np.sqrt(mean_squared_error(y_val_cv, y_hat))),
@@ -197,6 +253,9 @@ def evaluar_comparativa_y_tscv(
     resumen_tscv = (
         df_tscv.groupby("Método", sort=False)
         .agg(
+            Venta_real_media=("Venta real media (USD)", "mean"),
+            Pronostico_medio=("Pronóstico medio (USD)", "mean"),
+            Sesgo_medio=("Sesgo medio (USD)", "mean"),
             MAE_medio=("MAE (USD)", "mean"),
             MAE_pct_medio=("MAE (% media)", "mean"),
             MAE_std=("MAE (USD)", "std"),
@@ -204,9 +263,12 @@ def evaluar_comparativa_y_tscv(
             R2_medio=("R²", "mean"),
         )
         .rename(columns={
+            "Venta_real_media": "Venta real media pliegues (USD)",
+            "Pronostico_medio": "Pronóstico medio pliegues (USD)",
+            "Sesgo_medio": "Sesgo medio (USD)",
             "MAE_medio": "MAE medio (USD)",
             "MAE_pct_medio": "MAE medio (% media)",
-            "MAE_std": "Desv. MAE (USD)",
+            "MAE_std": "Desv. MAE entre pliegues (USD)",
             "RMSE_medio": "RMSE medio (USD)",
             "R2_medio": "R² medio",
         })
@@ -217,6 +279,7 @@ def evaluar_comparativa_y_tscv(
         "resultados_modelos": resultados_modelos,
         "df_tscv": df_tscv,
         "resumen_tscv": resumen_tscv,
+        "etiquetas_pliegue_fechas": etiquetas_pliegue_fechas,
     }
 
 
@@ -227,7 +290,7 @@ def evaluar_multiubicacion(
     ubicaciones: list[str] = UBICACIONES_OPERATIVAS,
     min_semanas: int = 100,
 ) -> pd.DataFrame:
-    """Evalúa la generalización frente a la referencia anual en sucursales con >= min_semanas."""
+    """Evalúa la generalización en todas las sedes operativas con >= min_semanas tras t-52."""
     fecha = pd.to_datetime(df["date"])
     calendario = construir_calendario_minorista(df, fecha=fecha)
     registros = []
@@ -251,33 +314,82 @@ def evaluar_multiubicacion(
 
         registros.append({
             "Ubicación": loc_nom,
-            "Semanas totales": len(dat_loc),
             "Semanas prueba": len(te_loc),
-            "Media prueba (USD)": mu_te,
-            "MAE Ref. anual (% media)": mean_absolute_error(y_te, p_ref) / mu_te * 100,
-            "MAE OLS Base+Cal. (% media)": mean_absolute_error(y_te, p_cal) / mu_te * 100,
-            "MAE OLS Red.+Fourier (% media)": mean_absolute_error(y_te, p_rf) / mu_te * 100,
-            "MAE Boosting (% media)": mean_absolute_error(y_te, p_gb) / mu_te * 100,
-            "R² OLS Base+Cal.": r2_score(y_te, p_cal),
-            "R² OLS Red.+Fourier": r2_score(y_te, p_rf),
+            "Venta real media (USD)": mu_te,
+            "Pronóstico OLS Base+Cal. (USD)": float(np.mean(p_cal)),
+            "Pronóstico OLS+Fourier (USD)": float(np.mean(p_rf)),
+            "Pronóstico Boosting (USD)": float(np.mean(p_gb)),
+            "Pronóstico Ref. anual (USD)": float(np.mean(p_ref)),
+            "MAE OLS Base+Cal. (%)": mean_absolute_error(y_te, p_cal) / mu_te * 100,
+            "MAE OLS+Fourier (%)": mean_absolute_error(y_te, p_rf) / mu_te * 100,
+            "MAE Boosting (%)": mean_absolute_error(y_te, p_gb) / mu_te * 100,
+            "MAE Ref. anual (%)": mean_absolute_error(y_te, p_ref) / mu_te * 100,
+            "R² OLS+Fourier": r2_score(y_te, p_rf),
         })
 
     return pd.DataFrame(registros).set_index("Ubicación")
 
 
-def predecir_semana_puntual(
+def contrastar_semana_real(
+    datos: pd.DataFrame,
+    predicciones_prueba: pd.DataFrame,
+    resultados_modelos: pd.DataFrame,
+    retail_week: int = 6,
+    retail_year: int = 2025,
+) -> dict[str, Any]:
+    """Contrasta Venta real vs Pronosticado en una semana específica del conjunto de prueba (6.7 Tabla 1)."""
+    assert 1 <= retail_week <= 53, "La semana minorista debe estar entre 1 y 53"
+    sem_real = datos[(datos["retail_year"] == retail_year) & (datos["retail_week"] == retail_week)]
+    assert not sem_real.empty and sem_real.index[0] in predicciones_prueba.index, "Semana no encontrada en prueba"
+
+    fecha_real = sem_real.index[0]
+    fila_obs = sem_real.iloc[0]
+    fila_pred = predicciones_prueba.loc[fecha_real]
+    venta_real = float(fila_pred["Venta real"])
+
+    orden_puntual = [
+        "Regresión lineal (Base + Cal.)",
+        "OLS Reducido + Fourier",
+        "Modelo Reducido (VIF <= 5)",
+        "Boosting de árboles",
+        "Referencia anual",
+    ]
+    contraste = pd.DataFrame([
+        {
+            "Modelo": m,
+            "Venta real 2025 (USD)": venta_real,
+            "Pronosticado 2025 (USD)": float(fila_pred[m]),
+            "Diferencia (USD)": float(fila_pred[m] - venta_real),
+            "Error abs. (USD)": float(abs(fila_pred[m] - venta_real)),
+            "Error semana (%)": float(abs(fila_pred[m] - venta_real) / venta_real * 100),
+            "MAE histórico prueba (USD)": float(resultados_modelos.loc[m, "MAE (USD)"]),
+            "Rango esperado ±MAE (USD)": (
+                f"${fila_pred[m] - resultados_modelos.loc[m, 'MAE (USD)']:,.0f} a "
+                f"${fila_pred[m] + resultados_modelos.loc[m, 'MAE (USD)']:,.0f}"
+            ),
+            "Dentro de ±MAE": "Sí" if abs(fila_pred[m] - venta_real) <= resultados_modelos.loc[m, "MAE (USD)"] else "No",
+        }
+        for m in orden_puntual
+    ]).set_index("Modelo")
+
+    return {
+        "fecha": fecha_real,
+        "t_1": float(fila_obs["venta_semana_anterior"]),
+        "t_2": float(fila_obs["venta_hace_2_semanas"]),
+        "t_52": float(fila_obs["venta_hace_52_semanas"]),
+        "venta_real": venta_real,
+        "contraste": contraste,
+    }
+
+
+def simular_semana_puntual(
     fecha_objetivo: pd.Timestamp,
     retail_week: int,
     entradas_rezagos: dict[str, float],
     modelos_entrenados: dict[str, tuple[Any, list[str]]],
     resultados_modelos: pd.DataFrame,
-    media_prueba: float,
-    datos: pd.DataFrame,
-    predicciones_prueba: pd.DataFrame,
-    metodos_comparados: list[str],
-    retail_year_contraste: int = 2025,
 ) -> dict[str, Any]:
-    """Genera el pronóstico puntual reutilizando calendario y Fourier y contrasta con la semana real."""
+    """Simula una semana puntual a partir de rezagos ingresados y calendario/Fourier (6.7 Tabla 2)."""
     assert 1 <= retail_week <= 53, "La semana minorista debe estar entre 1 y 53"
     fila = {
         **entradas_rezagos,
@@ -285,7 +397,6 @@ def predecir_semana_puntual(
         **calcular_armonicos_fourier(retail_week),
     }
     nueva_semana = pd.DataFrame([fila])
-
     predicciones = {
         nombre: float(modelo.predict(nueva_semana[cols])[0])
         for nombre, (modelo, cols) in modelos_entrenados.items()
@@ -293,67 +404,29 @@ def predecir_semana_puntual(
     resumen_puntual = pd.DataFrame([
         {
             "Modelo": nom,
+            "Antecedente t-1 simulado (USD)": float(nueva_semana["venta_semana_anterior"].iloc[0]),
+            "Antecedente t-52 simulado (USD)": float(nueva_semana["venta_hace_52_semanas"].iloc[0]),
             "Pronóstico puntual (USD)": val,
-            "MAE prueba (USD)": resultados_modelos.loc[nom, "MAE (USD)"],
-            "MAE prueba (% media)": resultados_modelos.loc[nom, "MAE (% media)"],
-            "RMSE prueba (USD)": resultados_modelos.loc[nom, "RMSE (USD)"],
-            "RMSE prueba (% media)": resultados_modelos.loc[nom, "RMSE (USD)"] / media_prueba * 100,
-            "R² prueba": resultados_modelos.loc[nom, "R²"],
-            "Rango ±MAE (USD)": (
+            "MAE prueba (USD)": float(resultados_modelos.loc[nom, "MAE (USD)"]),
+            "MAE prueba (% media)": float(resultados_modelos.loc[nom, "MAE (% media)"]),
+            "Rango esperado ±MAE (USD)": (
                 f"${val - resultados_modelos.loc[nom, 'MAE (USD)']:,.0f} a "
                 f"${val + resultados_modelos.loc[nom, 'MAE (USD)']:,.0f}"
             ),
-            "Rango ±RMSE (USD)": (
+            "Rango esperado ±RMSE (USD)": (
                 f"${val - resultados_modelos.loc[nom, 'RMSE (USD)']:,.0f} a "
                 f"${val + resultados_modelos.loc[nom, 'RMSE (USD)']:,.0f}"
             ),
         }
         for nom, val in predicciones.items()
     ]).set_index("Modelo")
-
-    contraste_real = None
-    info_real = None
-    sem_real = datos[(datos["retail_year"] == retail_year_contraste) & (datos["retail_week"] == retail_week)]
-    if not sem_real.empty and sem_real.index[0] in predicciones_prueba.index:
-        fecha_real = sem_real.index[0]
-        fila_obs = sem_real.iloc[0]
-        fila_pred = predicciones_prueba.loc[fecha_real]
-        venta_real = float(fila_pred["Venta real"])
-        info_real = {
-            "fecha": fecha_real,
-            "t_1": float(fila_obs["venta_semana_anterior"]),
-            "mm4s": float(fila_obs["media_movil_4s"]),
-            "t_52": float(fila_obs["venta_hace_52_semanas"]),
-            "venta_real": venta_real,
-        }
-        contraste_real = pd.DataFrame([
-            {
-                "Modelo": m,
-                "Pronóstico 2025 (USD)": fila_pred[m],
-                "Venta real 2025 (USD)": venta_real,
-                "Diferencia (USD)": fila_pred[m] - venta_real,
-                "Error abs. (USD)": abs(fila_pred[m] - venta_real),
-                "Error semana (%)": abs(fila_pred[m] - venta_real) / venta_real * 100,
-                "MAE prueba (USD)": resultados_modelos.loc[m, "MAE (USD)"],
-                "MAE prueba (% media)": resultados_modelos.loc[m, "MAE (% media)"],
-                "RMSE prueba (USD)": resultados_modelos.loc[m, "RMSE (USD)"],
-                "Dentro de ±MAE": "Sí" if abs(fila_pred[m] - venta_real) <= resultados_modelos.loc[m, "MAE (USD)"] else "No",
-            }
-            for m in metodos_comparados
-        ]).set_index("Modelo")
-
-    return {
-        "nueva_semana": nueva_semana,
-        "resumen_puntual": resumen_puntual,
-        "contraste_real": contraste_real,
-        "info_real": info_real,
-    }
+    return {"nueva_semana": nueva_semana, "resumen_puntual": resumen_puntual}
 
 
 def proyectar_horizonte_anual_2025(
     semanal: pd.DataFrame, fecha_corte: str = "2025-01-01"
 ) -> dict[str, Any]:
-    """Entrena hasta el cierre de 2024 y proyecta todo 2025 a escala semanal, mensual y trimestral."""
+    """Entrena hasta el cierre de 2024 y proyecta todo 2025 en los 4 horizontes (6.8)."""
     datos_anual, vars_anual, vars_anual_fourier = construir_dataset_proyeccion_anual(semanal)
     train_anual = datos_anual.loc[datos_anual.index < fecha_corte]
     test_anual = datos_anual.loc[datos_anual.index >= fecha_corte].copy()
@@ -364,49 +437,40 @@ def proyectar_horizonte_anual_2025(
     )
     test_anual["Proyección anual (OLS)"] = mod_ols.predict(test_anual[vars_anual])
     test_anual["Proyección anual (OLS + Fourier)"] = mod_ols_fourier.predict(test_anual[vars_anual_fourier])
+    test_anual["Referencia año anterior (t-52)"] = test_anual["venta_hace_52_semanas"]
 
-    cols_comp = ["venta_neta", "Proyección anual (OLS)", "Proyección anual (OLS + Fourier)"]
-    mensual = test_anual.resample("ME")[cols_comp].sum()
-    trimestral = test_anual.resample("QE")[cols_comp].sum()
+    cols_proy = ["venta_neta", "Proyección anual (OLS)", "Proyección anual (OLS + Fourier)", "Referencia año anterior (t-52)"]
+    mensual = test_anual.resample("ME")[cols_proy].sum()
+    trimestral = test_anual.resample("QE")[cols_proy].sum()
 
-    real_tot = float(test_anual["venta_neta"].sum())
-    pred_ols_tot = float(test_anual["Proyección anual (OLS)"].sum())
-    pred_four_tot = float(test_anual["Proyección anual (OLS + Fourier)"].sum())
+    filas_h = []
+    modelos_etq = [
+        ("Proyección anual (OLS + Fourier)", "OLS + Fourier"),
+        ("Proyección anual (OLS)", "OLS Base + Calendario"),
+        ("Referencia año anterior (t-52)", "Referencia año anterior (t-52)"),
+    ]
+    for h_nom, df_h in [
+        ("1. Semanal (52 semanas)", test_anual),
+        ("2. Mensual (12 meses)", mensual),
+        ("3. Trimestral (4 quarters)", trimestral),
+    ]:
+        for m_col, m_etq in modelos_etq:
+            filas_h.append(metricas_horizonte_2025(h_nom, m_etq, df_h["venta_neta"], df_h[m_col]))
 
-    media_sem = float(test_anual["venta_neta"].mean())
-    media_mes = float(mensual["venta_neta"].mean())
-    media_trim = float(trimestral["venta_neta"].mean())
+    for m_col, m_etq in modelos_etq:
+        filas_h.append(metricas_horizonte_2025(
+            "4. Anual (Total año 2025)",
+            m_etq,
+            pd.Series([test_anual["venta_neta"].sum()]),
+            pd.Series([test_anual[m_col].sum()]),
+        ))
 
-    resumen = pd.DataFrame([
-        metricas_por_horizonte("1. Semanal: 52 semanas (OLS)", test_anual["venta_neta"], test_anual["Proyección anual (OLS)"], media_sem),
-        metricas_por_horizonte(
-            "1. Semanal: 52 semanas (OLS + Fourier)", test_anual["venta_neta"], test_anual["Proyección anual (OLS + Fourier)"], media_sem
-        ),
-        metricas_por_horizonte("2. Mensual: 12 meses agregados (OLS)", mensual["venta_neta"], mensual["Proyección anual (OLS)"], media_mes),
-        metricas_por_horizonte(
-            "2. Mensual: 12 meses agregados (OLS + Fourier)", mensual["venta_neta"], mensual["Proyección anual (OLS + Fourier)"], media_mes
-        ),
-        metricas_por_horizonte(
-            "3. Trimestral: 4 trimestres agregados (OLS)", trimestral["venta_neta"], trimestral["Proyección anual (OLS)"], media_trim
-        ),
-        metricas_por_horizonte(
-            "3. Trimestral: 4 trimestres agregados (OLS + Fourier)",
-            trimestral["venta_neta"],
-            trimestral["Proyección anual (OLS + Fourier)"],
-            media_trim,
-        ),
-    ]).set_index("Horizonte y modelo en 2025")
-
+    resumen_anual = pd.DataFrame(filas_h).set_index(["Horizonte en 2025", "Modelo"])
     return {
         "test_anual": test_anual,
         "mensual": mensual,
         "trimestral": trimestral,
-        "real_total_2025": real_tot,
-        "pred_total_2025_ols": pred_ols_tot,
-        "pred_total_2025_fourier": pred_four_tot,
-        "error_pct_ols": (pred_ols_tot - real_tot) / real_tot,
-        "error_pct_fourier": (pred_four_tot - real_tot) / real_tot,
-        "resumen_horizontes": resumen,
+        "resumen_horizontes": resumen_anual,
         "modelos_anuales": {"OLS": mod_ols, "OLS + Fourier": mod_ols_fourier},
     }
 
