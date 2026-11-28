@@ -1669,4 +1669,27 @@ Próximo paso: ensayar el pase entre expositores después de la lámina 07.
 
 **Próximos pasos:** utilizar las páginas visuales de `4.7` y `4.8` como apoyo directo de lectura rápida durante el repaso y la defensa.
 
+---
+
+### Fase 77: Elaboración de Bitácora Ejecutiva de Trabajo en Word para Entrega Docente (Aplicado por **gera**, 28/11/2026)
+
+- [x] **Creación del documento editable [`bitacora_trabajo_entrega_docente.docx`](bitacora_trabajo_entrega_docente.docx) (4 páginas A4):**
+
+  - **Síntesis cronológica en seis etapas (`Sección 1`):** consolida las 76 fases ejecutadas entre el `04/09/2026` y el `28/11/2026` por Gerardo González y Camilo, vinculando cada tramo con sus entregables y hallazgos verificables.
+
+  - **Ingeniería reproducible y gobernanza (`Sección 2`):** documenta el entorno aislado en Python 3.11 (`.venv`, kernel `sales-revenue-env`), el flujo colaborativo en Git (`gera`, `camilo`, `gera_playground` y `main`), las validaciones automáticas con `assert` y el uso gobernado de agentes bajo [`AGENTS.md`](../AGENTS.md).
+
+  - **Evolución de datos, limpieza contable y EDA (`Secciones 3 y 4`):** detalla las tres iteraciones de extracción desde BigQuery hasta alcanzar `3,481,156` filas limpias (`net_sales = $392,170,429.26 USD`, `Delta: $0.00`), el tratamiento semántico de las `14` variables con nulos, la anonimización comercial y la separación del EDA (`2018–2025`, `3,148,642` líneas) en comprensión de negocio y diagnóstico estadístico previo al modelado.
+
+  - **Recorrido experimental, descartes y validación final (`Secciones 5 y 6`):** explica por qué se descartaron `Random Forest` multi-tienda, `KNN`, `DecisionTree`, `Holt-Winters`, `Ridge` y el modelo colineal de `14` variables (`VIF = inf`), contrastando la secuencia controlada en `Williamsburg` (`OLS Base + Calendario` con `-20.27%` de mejora en `MAE` y liderazgo en `TimeSeriesSplit` con `13.92%`, y `OLS VIF <= 5 + Fourier` con `14.23%` semanal y escalamiento en `2025` hasta `+0.60%` anual).
+
+- [x] **Validación técnica y documental:**
+
+  - Se verificó el esquema OpenXML (`validate.py`: `All validations PASSED!`), la ausencia total de referencias al nombre comercial real de la empresa y la consistencia exacta de cifras frente a [`sales-revenue-jewery.ipynb`](../sales-revenue-jewery.ipynb).
+
+  - No se modificaron datos, código del notebook ni el balance contable consolidado (`$392,170,429.26 USD` / `$287,699,163.91 USD` en el tramo `2022–2026`).
+
+**Próximos pasos:** revisar visualmente `process/bitacora_trabajo_entrega_docente.docx` en Word antes de su envío final a los docentes.
+
+
 
