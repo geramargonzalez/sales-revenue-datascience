@@ -1691,5 +1691,26 @@ Próximo paso: ensayar el pase entre expositores después de la lámina 07.
 
 **Próximos pasos:** revisar visualmente `process/bitacora_trabajo_entrega_docente.docx` en Word antes de su envío final a los docentes.
 
+---
+
+### Fase 78: Reenfoque de la Bitácora Word hacia la Evolución del Notebook, `process.md` y Commits Git (Aplicado por **gera**, 28/11/2026)
+
+- [x] **Reescritura integral de [`bitacora_trabajo_entrega_docente.docx`](bitacora_trabajo_entrega_docente.docx) (4 páginas A4) centrada en la trazabilidad de cambios:**
+
+  - **Metodología de seguimiento (`Sección 1`):** enlaza explícitamente [`process/process.md`](process.md) (`76` fases) con el historial Git (`188` commits totales, `115` sobre [`sales-revenue-jewery.ipynb`](../sales-revenue-jewery.ipynb) y `7` fusiones entre `gera`, `camilo`, `gera_playground` y `main`), el entorno `.venv` Python 3.11 y la gobernanza en [`AGENTS.md`](../AGENTS.md).
+
+  - **Curva de evolución física del notebook (`Sección 2`):** tabla de `12` hitos con fecha, commit, fase y conteo real de celdas desde `exploration.ipynb` (`9` celdas en `e9a35cd`) hasta el cierre de `sales-revenue-jewery.ipynb` (`176` celdas: `76` de código y `100` Markdown en `3255e99`), destacando también las podas deliberadas (`108` $\rightarrow$ `85` en Fase 31 y `117` $\rightarrow$ `107` en Fase 65).
+
+  - **Bitácora cronológica de cambios con hashes verificables (`Sección 3`):** recorrido en seis tramos (`3.1` a `3.6`, Fases `0` a `76`) citando los commits exactos que explican cada cambio en el notebook, los datos y los modelos.
+
+  - **Incidencias reales e inventario de cierre (`Secciones 4 y 5`):** tabla de problemas técnicos resueltos documentados en `process.md` (kernel Python 3.9 vs. 3.11, nulos de `return_lag_days`, recálculo de `markdown`, desfase `371` vs. `364` días, sobreajuste y `VIF = inf`, errores de serialización/sintaxis) y cuadro final de verificación (`3,481,156` filas, `37` columnas y `$392,170,429.26 USD`).
+
+- [x] **Validaciones ejecutadas:**
+
+  - Esquema OpenXML aprobado (`validate.py`: `All validations PASSED!`), `100 %` de los hashes citados verificados contra el repositorio Git, cero referencias confidenciales y sin cambios sobre el notebook ni el balance contable.
+
+**Próximos pasos:** revisar el archivo final en Word antes de su entrega docente.
+
+
 
 
