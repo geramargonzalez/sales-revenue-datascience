@@ -1643,3 +1643,30 @@ Próximo paso: ensayar la exposición con las notas y contrastar las especificac
 - [ ] **Control Git:**
   - Mantener commits siguiendo el formato `Fase <n> : <descripción>`.
   - La Fase 6 se trabajó en la rama `camilo` por indicación de Gerardo y luego se fusionó en `gera` y `main`; mantener las tres ramas sincronizadas.
+
+### Fase 75: Presentación de ventas para la exposición de 15 minutos (gera, 28/11/2026)
+
+Se actualizó la copia de Google Slides y se exportaron el PowerPoint y el PDF a `presentacion/`.
+
+La exposición recorre 14 láminas y reserva tres anexos para Git, ideas y estructura. Las notas pautan 14 minutos de exposición.
+
+Se incorporaron gráficos guardados en el notebook: estacionalidad semanal de la empresa, ensayos de Williamsburg antes y después de agregar el calendario y presupuesto mensual de 2025.
+
+La exposición distingue las exclusiones contables de la limpieza posterior y la predicción semanal de la proyección efectuada al cierre de 2024.
+
+Se verificaron las 17 láminas del archivo y las 17 páginas de notas del PowerPoint. No se modificaron el notebook, los datos ni el saldo contable.
+
+Próximo paso: ensayar el pase entre expositores después de la lámina 07.
+
+---
+
+### Fase 76: Incorporación de Guía Visual Clara y Concisa de `4.7` y `4.8` en PDF de Defensa (Aplicado por **gera**, 28/11/2026)
+
+- [x] **Inclusión de las subsecciones visuales `2.2` (`4.7`) y `2.3` (`4.8`) en [`guia_defensa_modelo_y_coeficientes.pdf`](guia_defensa_modelo_y_coeficientes.pdf):**
+  - **Diseño de lectura rápida y ordenada (adaptado para TDAH):** bloques cortos sin párrafos densos, tira secuencial de los `5` pasos de `4.7`, grilla `2×2` en espejo con los `4` paneles de descomposición y autocorrelación (`↖ Serie/Tendencia`, `↗ Estacionalidad/Residuo`, `↙ ACF`, `↘ PACF`) y recuadros de `15` segundos listos para exposición.
+
+  - **Síntesis visual de `4.8` antes del modelado:** tarjetas y tabla corta destacando la relación lineal con `t-1` más escalones festivos, la caída de correlación de `t-52` de `0.932` (empresa) a `0.332` (tienda individual madura) y el conteo de solo `7` repeticiones por feriado que explica la ventaja de `OLS` frente a `Boosting`.
+
+**Próximos pasos:** utilizar las páginas visuales de `4.7` y `4.8` como apoyo directo de lectura rápida durante el repaso y la defensa.
+
+
