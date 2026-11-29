@@ -1711,6 +1711,18 @@ Próximo paso: ensayar el pase entre expositores después de la lámina 07.
 
 **Próximos pasos:** revisar el archivo final en Word antes de su entrega docente.
 
+---
+
+### Fase 79: Incorporación de Tarjetas Visuales de Variables de Historia, Fourier y Secciones `6.5` a `6.8` en Guía PDF (Aplicado por **gera**, 29/11/2026)
+
+- [x] **Ampliación de la Sección 3 (`Subsecciones 3.2 y 3.3`) en [`guia_defensa_modelo_y_coeficientes.pdf`](guia_defensa_modelo_y_coeficientes.pdf) con diseño claro y conciso:**
+  - **Guía `3 Quedan vs. 3 Salen` y Fourier (`3.2`):** tarjetas paralelas separando las `3` variables históricas conservadas (`t-2`, `volatilidad_4s`, `impulso_4s_12s`) de las `3` medias móviles eliminadas por redundancia (`MM4s`, `MM12s`, `MM8s`, todas con `shift(1)` sin fuga de datos), más el bloque visual `Interruptores vs. Ola del Mar` para explicar los `4` armónicos ortogonales de Fourier (`cos_1 = -$5,500 USD`, `R²` mensual `0.75`).
+
+  - **Recorrido visual `6.5` a `6.8` (`3.3`):** grilla `2×2` con la prueba de alineación `364` frente a `371` días (`6.5`, `-14.1%` en referencia anual y `-1.5%` en `OLS`), los `3` chequeos de robustez de `6.6` (`69` semanas, `TimeSeriesSplit` con `13.92%` y las `4` sedes maduras), la aplicación puntual de San Valentín `2025` y simulador (`6.7`, `0.59%` de error en `OLS Base + Cal.`) y la proyección ciega completa de `2025` por horizontes (`6.8`, `17.21%` semanal $\rightarrow$ `9.75%` mensual $\rightarrow$ `7.46%` trimestral $\rightarrow$ `-0.16% / +0.60%` anual).
+
+**Próximos pasos:** utilizar `process/guia_defensa_modelo_y_coeficientes.pdf` como guía visual integral durante la exposición.
+
+
 
 
 
