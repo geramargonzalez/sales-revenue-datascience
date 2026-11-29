@@ -1722,6 +1722,18 @@ Próximo paso: ensayar el pase entre expositores después de la lámina 07.
 
 **Próximos pasos:** utilizar `process/guia_defensa_modelo_y_coeficientes.pdf` como guía visual integral durante la exposición.
 
+---
+
+### Fase 80: Creación en PDF Independiente de la Línea Secuencial de Defensa de 15 Minutos (Aplicado por **gera**, 29/11/2026)
+
+- [x] **Elaboración del documento independiente [`linea_defensa_15min.pdf`](linea_defensa_15min.pdf) (3 hojas de lectura lineal rápida):**
+  - **Hojas 1 y 2 — Línea recta cronológica (`Láminas 01 a 14`, `Min 0:00` a `14:30`):** carril vertical numerado alineado 1 a 1 con las `14` láminas de [`ventas_joyeria_15min.pptx`](../presentacion/ventas_joyeria_15min.pptx), separado en Parte 1 (`Datos, Contabilidad y EDA`, `01` a `07`) y Parte 2 (`Modelado, Validación y Aplicaciones`, `08` a `14`), con palabras y cifras ancla resaltadas para lectura sin sobrecarga visual.
+
+  - **Hoja 3 — Escudo de preguntas del tribunal y tabla relámpago:** cuatro tarjetas cortas con analogías directas para responder sobre el `R²` por sede (`SOHO 0.05` con `MAE 15.3%` como ruta recta frente a `Web 0.85` como montaña rusa y `Wedding Annex -0.18` por citas aleatorias), `VIF <= 5` frente a Pearson y `Ridge`/`Lasso`, cambio de signo de `Cierre de Navidad` con y sin `t-1`, y `Fourier` / ventaja de `OLS` frente a `GradientBoostingRegressor`.
+
+**Próximos pasos:** imprimir las 3 hojas de `process/linea_defensa_15min.pdf` como apoyo directo de escritorio durante la defensa de 15 minutos.
+
+
 
 
 
