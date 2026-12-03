@@ -1814,3 +1814,15 @@ El notebook y sus datos no se editaron. Próximo paso: ensayar el pase del minut
 
 **Próximo paso:** ensayar los dos bloques cronometrados con el guion impreso y el pase al minuto 7:00.
 
+### Fase 85 · Retiro del anexo de reproducibilidad de la defensa (gera, 03/12/2026)
+
+- Se retiró la lámina «Cómo reproducir los resultados» y su nota del orador del PowerPoint.
+
+- Se renumeraron los dos anexos técnicos y se actualizaron las referencias del cierre y del guion.
+
+- Se exportó el PDF en PowerPoint y se verificaron las 14 láminas principales, los 2 anexos, las 16 notas y las 3 hojas del guion.
+
+- La revisión se limitó al material de exposición y la bitácora. Las fuentes de datos y el notebook conservaron su contenido.
+
+**Próximo paso:** ensayar con la versión de 16 láminas y el mismo pase de expositor al minuto 7:00.
+
