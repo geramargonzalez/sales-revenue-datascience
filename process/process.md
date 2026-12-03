@@ -1826,3 +1826,21 @@ El notebook y sus datos no se editaron. Próximo paso: ensayar el pase del minut
 
 **Próximo paso:** ensayar con la versión de 16 láminas y el mismo pase de expositor al minuto 7:00.
 
+### Fase 86 · Reorganización de la defensa según el notebook (gera, 03/12/2026)
+
+- Se ordenaron las 14 láminas principales en seis secciones: contexto, datos, análisis exploratorio, ingeniería de variables, modelado iterativo y validación, y aplicaciones.
+
+- El análisis exploratorio separa el negocio, la estacionalidad y las señales por sede. Se volvieron a generar las figuras temporales con los resultados del notebook.
+
+- La comparación entre OLS, Boosting y las referencias se presenta en el primer ensayo. La verificación de 364 frente a 371 días se presenta en la posición de la sección 6.5 del notebook.
+
+- Los detalles de coeficientes y del cociente de error entre prueba y entrenamiento quedaron en las notas. La presentación dedica los dos anexos a VIF, R² y coeficientes.
+
+- Se sincronizaron las 16 notas, la exportación de 16 páginas y el guion de tres hojas A4. El pase de expositor quedó al minuto 7:00 y el cierre al 15:00.
+
+- PowerPoint abrió el archivo y agotó el tiempo de respuesta al exportar. El PDF final se generó en Keynote desde el mismo PPTX y se cotejaron el orden, los títulos, las cifras y la disposición de las láminas.
+
+- Se ejecutó el notebook en `.venv`, con el mismo saldo histórico de USD 392.170.429,26 y una variación de USD 0,00 en el tratamiento de nulos.
+
+**Próximo paso:** ensayar con el guion actualizado para ajustar el ritmo al tiempo total de 15 minutos.
+
