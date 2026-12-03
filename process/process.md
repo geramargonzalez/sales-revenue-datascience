@@ -1738,3 +1738,46 @@ Próximo paso: ensayar el pase entre expositores después de la lámina 07.
 
 
 
+
+### Fase 81: Defensa oral del proyecto (gera, 02/12/2026)
+
+Se adaptaron las 14 láminas de la guía de defensa a una exposición oral de 14:30 minutos, con 30 segundos de margen y pase al segundo expositor en el minuto 7.
+
+Se retiraron las láminas de organización y se verificaron las 14 páginas renderizadas y las 14 notas de orador.
+
+La presentación editable y su PDF se guardaron como defensa_joyeria_15min en presentacion/ para distinguirlos del PowerPoint anterior abierto en el equipo.
+
+No se alteraron datos ni código del notebook. Próximo paso: ensayar el pase entre la estacionalidad y la evaluación temporal.
+
+
+### Fase 82: Ampliación del EDA para la defensa (gera, 02/12/2026)
+
+La lámina 6 contrasta recurrencia, participación en las ventas y concentración del catálogo. La lámina 8 compara la correlación de Pearson de los rezagos semanal y anual en la empresa y la mediana de cuatro sedes.
+
+Se sustituyó la recomendación por el EDA previo al modelado y el cierre pasó a la proyección de 2025. Se revisaron las láminas renderizadas, las salidas guardadas del notebook y las exportaciones. Se mantienen 14 láminas y 14:30 de exposición.
+
+El notebook y sus datos no se editaron. Próximo paso: ensayar el pase del minuto 7.
+
+---
+
+### Fase 83: Rediseño Integral de la Presentación de 15 Minutos con Enfoque de Ciencia de Datos y Machine Learning (Aplicado por **gera**, 03/12/2026)
+
+- [x] **Reestructuración narrativa y técnica en [`defensa_joyeria_15min.pptx`](../presentacion/defensa_joyeria_15min.pptx) y [`defensa_joyeria_15min.pdf`](../presentacion/defensa_joyeria_15min.pdf) (`14` láminas principales + `3` anexos Q&A):**
+
+  - **Compactación de ingeniería de datos (`Lámina 03`):** fusión del flujo `BigQuery → Auditoría de nulos (missing by design) → Serie semanal W-SAT 4-5-4` en una sola lámina trazable con verificación explícita del invariante contable (`USD 392.170.429,26`, `Δ = USD 0,00`).
+
+  - **Puente estadístico EDA → Modelo (`Láminas 04 a 06`):** incorporación de la asimetría de canales (`Web 68,5 %`, `IVE Q4 = 1,59` vs. `1,23`), madurez (`4` de `13` sedes `≥ 100` semanas), gráfico dual de estacionalidad `2018–2025` + `PACF` (`t-1 = 0,82`, `t-52 = 0,32`), caída de `t-52` de `0,93` a `0,33` al nivel de tienda y escasez muestral de feriados (`7` ocurrencias en `7` años) con corte exacto de expositor en el minuto `7:00`.
+
+  - **Rigor metodológico de Machine Learning (`Láminas 07 a 13`):** protocolo anti-*data leakage* (`80/20`, `shuffle=False`, `shift(1)` y corrección de `364` días frente a la semana `53` de `2024`), curvas comparadas de Ensayo 1 vs. Ensayo 2 (`-20,3 %` MAE, `R² = 0,64`), diagnóstico de multicolinealidad exacta (`VIF = ∞` en `6.3b`), poda iterativa `VIF ≤ 5` en entrenamiento (`VIF ≤ 3,47`), ondas ortogonales de Fourier, interpretación en dólares y control de *overfitting* (`Prueba/Entreno = 0,80x` en `OLS` frente a `1,40x` en `GradientBoostingRegressor`), validación `TimeSeriesSplit` (`13,92 %`), comparación en las `4` sedes maduras contra `t-52` y aplicaciones semanal (`0,59 %` en San Valentín) y presupuestaria anual (`9,75 %` mensual con `R² = 0,75` y `+0,60 %` anual).
+
+  - **Cierre de producción (`Lámina 14`), Anexos técnicos (`A1–A3`) y guion sincronizado:** arquitectura dual de despliegue más estrategia de transferencia en panel para las `9` tiendas jóvenes (`< 100` semanas), `3` láminas de respaldo (`Git/reproducibilidad`, tabla completa `VIF` y lectura de `R²`/cambio de signo sin `t-1`), notas de orador en las `17` láminas y actualización de [`linea_defensa_15min.pdf`](linea_defensa_15min.pdf).
+
+- [x] **Incidencias detectadas y resueltas durante la auditoría visual:**
+
+  - Se corrigió una expresión con signos `$` en el gráfico de curvas del Ensayo 1 que activaba cursiva matemática en `Matplotlib`, se ajustó el factor de amortiguamiento `(0,65 + 0,35 × ratio_cierre)` de la Sección `6.8` para reproducir al centavo las barras mensuales de `2025`, y se eliminó un solapamiento vertical en la columna izquierda de la Lámina `06`.
+
+- [x] **Verificación final:** validación estructural `OOXML` aprobada (`106` entradas, `17` láminas + `17` notas de orador, `0` referencias confidenciales), sin modificaciones sobre `sales-revenue-jewery.ipynb` ni sobre los saldos contables consolidados.
+
+**Próximos pasos:** ensayar la exposición cronometrada con el pase en la Lámina `06` (`Min 07:00`) utilizando las notas del `.pptx` o las `3` hojas de `process/linea_defensa_15min.pdf`.
+
+
