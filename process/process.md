@@ -1781,3 +1781,36 @@ El notebook y sus datos no se editaron. Próximo paso: ensayar el pase del minut
 **Próximos pasos:** ensayar la exposición cronometrada con el pase en la Lámina `06` (`Min 07:00`) utilizando las notas del `.pptx` o las `3` hojas de `process/linea_defensa_15min.pdf`.
 
 
+
+### Fase 84 · Auditoría y sincronización de la defensa de 15 minutos (gera, 03/12/2026)
+
+- Se tomó como base el PowerPoint local, que ya contenía correcciones posteriores a la Fase 83, y se cotejaron las 14 láminas principales, los 3 anexos y el guion con el notebook.
+
+- La portada muestra 3.148.642 líneas y USD 346.748.552,11 netos, redondeados para el período de análisis 2018–2025.
+
+- La ingeniería de datos distingue la extracción 2018–2026, el tratamiento de las 14 columnas con nulos y el corte analítico, con los porcentajes correctos de `CLIENTE_ANONIMO`.
+
+- Se identificaron las tasas de devolución por importe y por líneas, y se corrigieron la tabla de ensayos 6.3–6.4, la dispersión de `TimeSeriesSplit` en USD y los antecedentes del caso San Valentín.
+
+- Se regeneraron las curvas de prueba, el PACF, los efectos de OLS y la proyección mensual con datos calculados al ejecutar el notebook.
+
+- El eje del PACF incluye t-53 (−0,41), y el coeficiente t-52 de OLS + Fourier figura como +0,0655 a cuatro decimales según el ajuste (+0,065459).
+
+- Al volver a calcular el VIF sobre entrenamiento se obtuvo 3,47 en el modelo reducido 4a y 3,86 después de agregar Fourier en 4b.
+
+- La lámina 11 incorpora ocho barras editables para comparar el ganador de cada sede con t-52 y muestra su venta real media semanal.
+
+- Se aligeró el texto de exposición y se trasladó el detalle a las notas, con las 14 intervenciones previstas y el pase de expositor a las 7:00.
+
+- La primera revisión abrió en Keynote y activó una reparación en PowerPoint. Se volvió a exportar el PPTX desde Keynote y PowerPoint abrió la versión final sin solicitar reparación.
+
+- El PDF de proyección salió directamente del PPTX final en PowerPoint. El guion registra los mismos tiempos y resultados en tres hojas A4.
+
+- Se revisaron las 17 láminas renderizadas, las 17 notas de orador, los rótulos de las figuras y la paginación del guion.
+
+- Se ejecutaron las celdas de código del notebook en `.venv`, con la conciliación final de USD 392.170.429,26 en la base 2018–2026 y una variación de USD 0,00 en el tratamiento de nulos.
+
+- El notebook y los datos fuente conservaron su contenido original.
+
+**Próximo paso:** ensayar los dos bloques cronometrados con el guion impreso y el pase al minuto 7:00.
+
